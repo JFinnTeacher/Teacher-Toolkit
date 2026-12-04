@@ -36,6 +36,23 @@ _briefs/                # Content briefs (not served by GitHub Pages)
   done/                 # Completed briefs, archived after merge
 ```
 
+## Homepage layout
+`index.html` is built for both audiences, because teachers share resource links with
+students. After a short intro, two side-by-side panels:
+- **Subject resources** (`#resources`, left, "For students & teachers"): one collapsible
+  group per subject (Computer Science, Engineering)
+- **Teacher tools** (`#tools`, right, "For teachers"): collapsible Classroom and Admin
+  groups, plus the GDPR note, the class-lists button (`#class-lists`) and the saved count
+  (`#classlist-count`, filled in by `site.js`)
+
+Each group is a `<details class="tt-collapse">`, **closed by default**. Inside: **at most 3
+featured items**, then a "View all … →" link to the subject index or tool hub page, which
+holds the full list. This keeps the homepage the same size as content grows. When adding a
+resource or tool, always add it to its subject index or hub page; only put it on the homepage
+if it should replace one of the 3 featured items (default: newest replaces oldest).
+
+Keep the `#resources`, `#tools` and `#class-lists` anchors: other pages link to them.
+
 ## Existing tools
 - **Countdown Timer** — presets, custom durations, progress ring, chime, localStorage
 - **Lollypop Questions** — random responder/questioner pairs, refusal tracking
@@ -91,7 +108,8 @@ links/CTAs/tags. Don't reintroduce the old blue/orange or `rounded-full` pill lo
   `.tt-frame-corners` (accent corner brackets on hero panels),
   `.tt-section-heading` (mono eyebrow label), `.tt-sheet` / `.tt-ruler-top` /
   `.tt-ruler-left` / `.tt-sheet-corner` / `.tt-sheet-content` (the coordinate-ruler
-  page frame), `.tt-title-block` (engineering-drawing-style footer metadata table).
+  page frame), `.tt-title-block` (engineering-drawing-style footer metadata table),
+  `.tt-collapse` / `.tt-collapse-icon` (collapsible group on a `<details>`, +/− toggle box).
 - **Every page needs the same `tailwind.config` block** (colors, fontFamily,
   borderRadius, boxShadow) in its `<head>` — copy it from an existing page (e.g.
   `tools/timer.html`) rather than writing it from scratch.
@@ -157,5 +175,6 @@ Briefs are for **content pages only** — not new tools. Tools are built interac
 ## How to add a new tool
 1. Create `tools/<tool-name>.html` following the structure of an existing tool
 2. Add the tool's JS module to `assets/js/<tool-name>.js`
-3. Link it from `index.html` in the tools section
+3. Link it from its hub page (`tools/classroom.html` or `tools/admin.html`); add it to the
+   homepage Teacher tools panel only as one of the 3 featured items in its group
 4. Test locally with `python -m http.server 8000` before pushing

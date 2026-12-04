@@ -258,6 +258,47 @@ body {
   color: var(--tt-color-ink);
 }
 
+/* ---------------- collapsible group (<details class="tt-collapse">) ---------------- */
+
+.tt-collapse > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.tt-collapse > summary::-webkit-details-marker {
+  display: none;
+}
+
+.tt-collapse > summary:hover h3,
+.tt-collapse > summary:hover .tt-collapse-icon {
+  color: var(--tt-color-primary);
+}
+
+.tt-collapse > summary:focus-visible {
+  outline: 2px solid var(--tt-color-primary);
+  outline-offset: 2px;
+}
+
+.tt-collapse-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid var(--tt-color-border-strong);
+  border-radius: var(--tt-radius-md);
+  line-height: 1;
+  transition: color 150ms ease;
+}
+
+.tt-collapse-icon::before {
+  content: "+";
+}
+
+.tt-collapse[open] > summary .tt-collapse-icon::before {
+  content: "−"; /* minus sign */
+}
+
 /* ---------------- drawing-sheet frame ---------------- */
 
 .tt-sheet {

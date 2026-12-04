@@ -93,8 +93,8 @@
               data-nav-menu
               class="w-full md:w-auto md:flex md:items-center md:gap-8 text-sm font-mono uppercase tracking-wide text-slate-600 hidden md:block"
             >
-              <a href="#tools" class="tt-nav-link inline-block py-2">Tools</a>
-              <a href="#resources" class="tt-nav-link inline-block py-2 md:ml-8">Resources</a>
+              <a href="#resources" class="tt-nav-link inline-block py-2">Subject resources</a>
+              <a href="#tools" class="tt-nav-link inline-block py-2 md:ml-8">Teacher tools</a>
               <button
                 type="button"
                 data-theme-toggle
@@ -106,154 +106,194 @@
             </nav>
           </header>
 
-          <main class="space-y-24">
-            <section class="tt-surface tt-frame-corners overflow-hidden px-6 py-10 md:p-12">
-              <div class="max-w-3xl space-y-6 mx-auto text-center">
-                <span class="tt-pill inline-block">Made for busy teachers</span>
+          <main class="space-y-12">
+            <section class="tt-surface tt-frame-corners overflow-hidden px-6 py-8 md:px-12 md:py-10">
+              <div class="max-w-3xl space-y-5 mx-auto text-center">
+                <span class="tt-pill inline-block">Engineering &amp; Computer Science</span>
                 <h1 class="font-serif font-normal text-3xl md:text-5xl text-dark leading-tight" style="text-wrap: balance;">
-                  Tools, resources &amp; content for teachers.
+                  Subject resources and classroom tools.
                 </h1>
                 <p class="text-lg text-slate-600 max-w-2xl mx-auto">
-                  Classroom tools, admin helpers, and subject-specific resources for Engineering and
-                  Computer Science.
-                </p>
-                <p class="text-slate-600 max-w-2xl mx-auto">
-                  <strong class="text-dark">Data stays in your browser</strong> — no identifying information is uploaded to any third
-                  party. This makes the toolkit GDPR compliant and safe for teachers to use with student
-                  data.
+                  <strong class="text-dark">Students:</strong> find your subject under Subject resources.
+                  <strong class="text-dark">Teachers:</strong> classroom and admin tools are under Teacher tools.
                 </p>
                 <div class="flex flex-wrap justify-center gap-3">
                   <a
-                    href="#tools"
-                    class="inline-flex items-center justify-center rounded-md bg-primary px-6 py-3 font-mono text-sm font-semibold uppercase tracking-wide text-white shadow-glow hover:opacity-90 transition"
-                    >Explore Tools</a
-                  >
-                  <a
                     href="#resources"
-                    class="inline-flex items-center justify-center rounded-md border border-slate-300 px-6 py-3 font-mono text-sm font-semibold uppercase tracking-wide text-slate-700 hover:border-primary hover:text-primary transition"
-                    >Browse Resources</a
+                    class="inline-flex items-center justify-center rounded-md bg-primary px-6 py-3 font-mono text-sm font-semibold uppercase tracking-wide text-white shadow-glow hover:opacity-90 transition"
+                    >Subject resources</a
                   >
                   <a
-                    href="https://github.com/JFinnTeacher/Teacher-Toolkit"
+                    href="#tools"
                     class="inline-flex items-center justify-center rounded-md border border-slate-300 px-6 py-3 font-mono text-sm font-semibold uppercase tracking-wide text-slate-700 hover:border-primary hover:text-primary transition"
-                    >View on GitHub</a
+                    >Teacher tools</a
                   >
-                  <button
-                    id="class-lists"
-                    type="button"
-                    data-open-classlists
-                    class="inline-flex items-center justify-center rounded-md border border-primary/40 px-6 py-3 font-mono text-sm font-semibold uppercase tracking-wide text-primary bg-primary/10 hover:bg-primary/20 transition"
-                  >
-                    Manage class lists
-                  </button>
-                </div>
-                <div class="pt-2 border-t border-dashed border-slate-300 max-w-2xl mx-auto">
-                  <dl class="flex flex-wrap justify-center gap-x-2 gap-y-1 pt-4 font-mono text-xs uppercase tracking-wide text-slate-500">
-                    <div class="flex items-baseline gap-1">
-                      <dt>Classroom tools</dt><dd class="font-semibold text-dark">3</dd>
-                    </div>
-                    <span aria-hidden="true">·</span>
-                    <div class="flex items-baseline gap-1">
-                      <dt>Subject areas</dt><dd class="font-semibold text-dark">2</dd>
-                    </div>
-                    <span aria-hidden="true">·</span>
-                    <div class="flex items-baseline gap-1">
-                      <dt>Class lists saved</dt><dd id="classlist-count" class="font-semibold text-dark">0</dd>
-                    </div>
-                  </dl>
                 </div>
               </div>
             </section>
-            <p class="font-mono text-xs uppercase tracking-wide text-slate-400 flex items-center gap-2 -mt-16">
+            <p class="font-mono text-xs uppercase tracking-wide text-slate-400 flex items-center gap-2 !-mt-9">
               <span class="inline-block w-5 h-px bg-slate-400" aria-hidden="true"></span>
               Fig. 01 — Toolkit overview
             </p>
 
-            <section id="tools" class="space-y-12">
-              <div class="flex flex-col gap-3 border-b border-slate-300 pb-4">
-                <p class="tt-section-heading">Toolkit lineup</p>
-                <h2 class="text-3xl font-semibold text-dark">Tools for classroom and admin</h2>
-                <p class="text-slate-600 max-w-3xl">
-                  Click into any tool to open an immersive page dedicated to that workflow. All tools
-                  keep data in your browser—nothing is uploaded to third parties, so the toolkit is GDPR
-                  compliant and safe for teachers to use with student information.
-                </p>
-              </div>
+            <div class="grid gap-8 lg:grid-cols-2 items-start">
 
-              <div class="tt-grid gap-6 md:grid-cols-2">
-                <article class="tt-surface p-6 flex flex-col gap-4">
-                  <div class="tt-pill w-fit">Classroom</div>
-                  <h3 class="text-2xl font-semibold text-dark">Classroom tools</h3>
-                  <p class="text-slate-600 flex-1">
-                    Timers, questioning helpers, and other utilities for use during lessons. Countdown
-                    timer, Lollypop Questions, and Student Questioning List.
+              <!-- ================= SUBJECT RESOURCES ================= -->
+              <section id="resources" class="tt-surface p-6 md:p-8 space-y-8 scroll-mt-6">
+                <div class="space-y-2 border-b border-slate-300 pb-4">
+                  <p class="tt-section-heading">For students &amp; teachers</p>
+                  <h2 class="text-3xl font-semibold text-dark">Subject resources</h2>
+                  <p class="text-slate-600">
+                    Interactive resources, revision notes and links for Engineering and Computer Science.
                   </p>
-                  <a
-                    href="./tools/classroom.html"
-                    class="tt-nav-link w-fit inline-flex items-center gap-2 font-semibold text-primary"
-                  >
-                    View classroom tools
-                    <span aria-hidden="true">→</span>
-                  </a>
-                </article>
-                <article class="tt-surface p-6 flex flex-col gap-4">
-                  <div class="tt-pill w-fit">Admin</div>
-                  <h3 class="text-2xl font-semibold text-dark">Admin tools</h3>
-                  <p class="text-slate-600 flex-1">
-                    Exam feedback generator and other planning, assessment, and reporting utilities.
-                  </p>
-                  <a
-                    href="./tools/admin.html"
-                    class="tt-nav-link w-fit inline-flex items-center gap-2 font-semibold text-primary"
-                  >
-                    View admin tools
-                    <span aria-hidden="true">→</span>
-                  </a>
-                </article>
-              </div>
-            </section>
+                </div>
 
-            <section id="resources" class="space-y-10">
-              <div class="flex flex-col gap-3 border-b border-slate-300 pb-4">
-                <p class="tt-section-heading">Subject resources</p>
-                <h2 class="text-3xl font-semibold text-dark">Content for Engineering & Computer Science</h2>
-                <p class="text-slate-600 max-w-3xl">
-                  Lesson ideas, resources, and subject-specific content for teaching Engineering and
-                  Computer Science. More materials will be added over time.
-                </p>
-              </div>
-              <div class="tt-grid gap-6 md:grid-cols-2">
-                <article class="tt-surface p-6 flex flex-col gap-4">
-                  <div class="tt-pill w-fit">Engineering</div>
-                  <h3 class="text-2xl font-semibold text-dark">Engineering resources</h3>
-                  <p class="text-slate-600 flex-1">
-                    Resources, lesson ideas, and subject-specific content for teaching Engineering.
+                <div>
+                  <details class="tt-collapse border-b border-slate-300">
+                    <summary class="flex items-center justify-between gap-3 py-4">
+                      <h3 class="text-xl font-semibold text-dark">Computer Science</h3>
+                      <span class="tt-collapse-icon font-mono text-slate-500" aria-hidden="true"></span>
+                    </summary>
+                    <ul>
+                      <li>
+                        <a href="./content/computer-science/von-neumann-architecture.html" class="group flex items-start justify-between gap-4 border-t border-slate-200 py-3">
+                          <span>
+                            <span class="block font-semibold text-dark group-hover:text-primary">Von Neumann Architecture Simulator</span>
+                            <span class="block text-sm text-slate-600">Step through the fetch-decode-execute cycle, with revision notes and exam questions.</span>
+                          </span>
+                          <span aria-hidden="true" class="font-mono text-slate-400 group-hover:text-primary">→</span>
+                        </a>
+                      </li>
+                      <li>
+                        <a href="./content/computer-science/useful-links.html" class="group flex items-start justify-between gap-4 border-t border-slate-200 py-3">
+                          <span>
+                            <span class="block font-semibold text-dark group-hover:text-primary">Useful Links</span>
+                            <span class="block text-sm text-slate-600">Tools, references and resources for CS: IDEs, Python, networking, AI and more.</span>
+                          </span>
+                          <span aria-hidden="true" class="font-mono text-slate-400 group-hover:text-primary">→</span>
+                        </a>
+                      </li>
+                      <li>
+                        <a href="./content/computer-science/searches-ordering-python.html" class="group flex items-start justify-between gap-4 border-t border-slate-200 py-3">
+                          <span>
+                            <span class="flex flex-wrap items-center gap-2 font-semibold text-dark group-hover:text-primary">Searches &amp; Ordering in Python <span class="tt-pill !text-[0.6rem] !py-0">In development</span></span>
+                            <span class="block text-sm text-slate-600">Search and sorting algorithms in Python.</span>
+                          </span>
+                          <span aria-hidden="true" class="font-mono text-slate-400 group-hover:text-primary">→</span>
+                        </a>
+                      </li>
+                    </ul>
+                    <a href="./content/computer-science/index.html" class="tt-nav-link mt-1 mb-4 inline-flex font-mono text-xs uppercase tracking-wide text-slate-600">View all Computer Science resources →</a>
+                  </details>
+                  <details class="tt-collapse border-b border-slate-300">
+                    <summary class="flex items-center justify-between gap-3 py-4">
+                      <h3 class="text-xl font-semibold text-dark">Engineering</h3>
+                      <span class="tt-collapse-icon font-mono text-slate-500" aria-hidden="true"></span>
+                    </summary>
+                    <p class="border-t border-slate-200 py-3 text-sm text-slate-500 italic">Resources coming soon.</p>
+                  </details>
+                </div>
+              </section>
+
+              <!-- ================= TEACHER TOOLS ================= -->
+              <section id="tools" class="tt-surface p-6 md:p-8 space-y-8 scroll-mt-6">
+                <div class="space-y-2 border-b border-slate-300 pb-4">
+                  <p class="tt-section-heading">For teachers</p>
+                  <h2 class="text-3xl font-semibold text-dark">Teacher tools</h2>
+                  <p class="text-slate-600">
+                    <strong class="text-dark">Data stays in your browser.</strong> Nothing is uploaded to any
+                    third party, so the tools are GDPR compliant and safe to use with student information.
                   </p>
-                  <p class="text-sm text-slate-500 italic">Coming soon</p>
-                </article>
-                <article class="tt-surface p-6 flex flex-col gap-4">
-                  <div class="tt-pill w-fit">Computer Science</div>
-                  <h3 class="text-2xl font-semibold text-dark">Computer Science resources</h3>
-                  <p class="text-slate-600 flex-1">
-                    Resources, lesson ideas, and subject-specific content for teaching Computer Science.
-                  </p>
-                  <a
-                    href="./content/computer-science/index.html"
-                    class="tt-nav-link w-fit inline-flex items-center gap-2 font-semibold text-primary"
+                </div>
+
+                <div>
+                  <details class="tt-collapse border-b border-slate-300">
+                    <summary class="flex items-center justify-between gap-3 py-4">
+                      <h3 class="text-xl font-semibold text-dark">Classroom</h3>
+                      <span class="tt-collapse-icon font-mono text-slate-500" aria-hidden="true"></span>
+                    </summary>
+                    <ul>
+                      <li>
+                        <a href="./tools/timer.html" class="group flex items-start justify-between gap-4 border-t border-slate-200 py-3">
+                          <span>
+                            <span class="block font-semibold text-dark group-hover:text-primary">Countdown Timer</span>
+                            <span class="block text-sm text-slate-600">Presets, custom durations, progress ring and chime.</span>
+                          </span>
+                          <span aria-hidden="true" class="font-mono text-slate-400 group-hover:text-primary">→</span>
+                        </a>
+                      </li>
+                      <li>
+                        <a href="./tools/lollypop-questions.html" class="group flex items-start justify-between gap-4 border-t border-slate-200 py-3">
+                          <span>
+                            <span class="block font-semibold text-dark group-hover:text-primary">Lollypop Questions</span>
+                            <span class="block text-sm text-slate-600">Random questioner and responder pairs, with refusal tracking.</span>
+                          </span>
+                          <span aria-hidden="true" class="font-mono text-slate-400 group-hover:text-primary">→</span>
+                        </a>
+                      </li>
+                      <li>
+                        <a href="./tools/student-list.html" class="group flex items-start justify-between gap-4 border-t border-slate-200 py-3">
+                          <span>
+                            <span class="block font-semibold text-dark group-hover:text-primary">Student Questioning List</span>
+                            <span class="block text-sm text-slate-600">Cold-call randomiser for a class roster, with a history log.</span>
+                          </span>
+                          <span aria-hidden="true" class="font-mono text-slate-400 group-hover:text-primary">→</span>
+                        </a>
+                      </li>
+                    </ul>
+                    <a href="./tools/classroom.html" class="tt-nav-link mt-1 mb-4 inline-flex font-mono text-xs uppercase tracking-wide text-slate-600">View all classroom tools →</a>
+                  </details>
+                  <details class="tt-collapse border-b border-slate-300">
+                    <summary class="flex items-center justify-between gap-3 py-4">
+                      <h3 class="text-xl font-semibold text-dark">Admin</h3>
+                      <span class="tt-collapse-icon font-mono text-slate-500" aria-hidden="true"></span>
+                    </summary>
+                    <ul>
+                      <li>
+                        <a href="./tools/feedback-generator.html" class="group flex items-start justify-between gap-4 border-t border-slate-200 py-3">
+                          <span>
+                            <span class="block font-semibold text-dark group-hover:text-primary">Exam Feedback Generator</span>
+                            <span class="block text-sm text-slate-600">Upload students and a comment bank, generate comments, download as CSV.</span>
+                          </span>
+                          <span aria-hidden="true" class="font-mono text-slate-400 group-hover:text-primary">→</span>
+                        </a>
+                      </li>
+                    </ul>
+                    <a href="./tools/admin.html" class="tt-nav-link mt-1 mb-4 inline-flex font-mono text-xs uppercase tracking-wide text-slate-600">View all admin tools →</a>
+                  </details>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-dashed border-slate-300 p-4">
+                  <div>
+                    <p class="font-semibold text-dark">Class lists</p>
+                    <p class="text-sm text-slate-600">
+                      Used by the questioning tools.
+                      <span class="font-mono text-xs uppercase tracking-wide text-slate-500">Saved: <span id="classlist-count" class="font-semibold text-dark">0</span></span>
+                    </p>
+                  </div>
+                  <button
+                    id="class-lists"
+                    type="button"
+                    data-open-classlists
+                    class="inline-flex items-center justify-center rounded-md border border-primary/40 px-5 py-2.5 font-mono text-sm font-semibold uppercase tracking-wide text-primary bg-primary/10 hover:bg-primary/20 transition"
                   >
-                    View Computer Science resources
-                    <span aria-hidden="true">→</span>
-                  </a>
-                </article>
-              </div>
-            </section>
+                    Manage class lists
+                  </button>
+                </div>
+
+                <p class="text-sm text-slate-500">
+                  Open source:
+                  <a href="https://github.com/JFinnTeacher/Teacher-Toolkit" class="tt-nav-link text-slate-600">view the toolkit on GitHub</a>
+                </p>
+              </section>
+            </div>
           </main>
 
           <footer class="mt-24 pt-8">
             <div class="tt-title-block">
               <div class="cell"><span class="k">Project</span><span class="v">Practical Teacher Toolkit</span></div>
               <div class="cell"><span class="k">Drawn</span><span class="v muted">J. Finn</span></div>
-              <div class="cell"><span class="k">Rev</span><span class="v muted">2026.07</span></div>
+              <div class="cell"><span class="k">Rev</span><span class="v muted">2026.12</span></div>
               <div class="cell"><span class="k">Site</span><span class="v muted"><a href="https://practical-teacher.com" class="tt-nav-link">practical-teacher.com</a></span></div>
               <div class="cell notes"><span class="k">Notes</span><span class="v muted">All tools run client-side — no accounts, no cloud sync, nothing leaves this browser.</span></div>
             </div>
