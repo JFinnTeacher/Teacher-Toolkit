@@ -86,129 +86,79 @@
             <div class="text-center space-y-4">
               <h1 class="font-serif font-normal text-3xl text-dark">Computer Science</h1>
               <p class="text-slate-600 max-w-2xl mx-auto">
-                  This is a collection of resources, lesson ideas, and subject-specific content for teaching Computer Science at
-                Junior and Leaving Certificate level. More materials will be added here over time.<br>
-                Use the tag filter below to find resources relevant to specific CS topics, or browse all materials in the "All" category.
+                Resources, lesson ideas and subject-specific content for Computer Science at Junior and
+                Leaving Certificate level. Open a topic below to see its resources.
               </p>
             </div>
 
-            <section class="space-y-6">
+            <section class="max-w-3xl mx-auto border-t border-slate-300" aria-label="Resources by topic">
 
-              <!-- Tag filter -->
-              <div id="tag-filter" class="flex flex-wrap gap-2">
-                <button
-                  data-tag="all"
-                  class="tag-btn inline-flex items-center rounded-md px-3 py-1.5 text-xs font-mono uppercase tracking-wide font-semibold bg-primary text-white transition-colors"
-                >All</button>
-                <button
-                  data-tag="General"
-                  class="tag-btn inline-flex items-center rounded-md px-3 py-1.5 text-xs font-mono uppercase tracking-wide font-semibold bg-slate-100 text-slate-700 hover:bg-primary hover:text-white transition-colors"
-                >General</button>
-                <button
-                  data-tag="Computer Systems"
-                  class="tag-btn inline-flex items-center rounded-md px-3 py-1.5 text-xs font-mono uppercase tracking-wide font-semibold bg-slate-100 text-slate-700 hover:bg-primary hover:text-white transition-colors"
-                >Computer Systems</button>
-                <button
-                  data-tag="Algorithms"
-                  class="tag-btn inline-flex items-center rounded-md px-3 py-1.5 text-xs font-mono uppercase tracking-wide font-semibold bg-slate-100 text-slate-700 hover:bg-primary hover:text-white transition-colors"
-                >Algorithms</button>
-              </div>
+              <details class="tt-collapse border-b border-slate-300">
+                <summary class="flex items-center justify-between gap-3 py-4">
+                  <h2 class="text-xl font-semibold text-dark">Computer Systems</h2>
+                  <span class="tt-collapse-icon font-mono text-slate-500" aria-hidden="true"></span>
+                </summary>
+                <ul class="mb-4">
+                  <li>
+                    <a href="./von-neumann-architecture.html" class="group flex items-start justify-between gap-4 border-t border-slate-200 py-3">
+                      <span>
+                        <span class="block font-semibold text-dark group-hover:text-primary">Von Neumann Architecture Simulator</span>
+                        <span class="block text-sm text-slate-600">An interactive CPU simulator: step through the fetch-decode-execute cycle, watch data move along the bus, and write your own programs. Includes revision notes and exam-style questions.</span>
+                      </span>
+                      <span aria-hidden="true" class="font-mono text-slate-400 group-hover:text-primary">→</span>
+                    </a>
+                  </li>
+                </ul>
+              </details>
 
-              <!-- Resource cards -->
-              <div id="resource-grid" class="tt-grid gap-6 md:grid-cols-2">
-                <article data-tags="General" class="tt-surface p-6 flex flex-col gap-3">
-                  <div class="tt-pill w-fit">General</div>
-                  <h2 class="text-xl font-semibold text-dark">Useful Links</h2>
-                  <p class="text-slate-600 text-sm flex-1">
-                    A curated library of tools, resources, and references for CS — covering IDEs,
-                    Python, networking, AI, data sources, logic gates, and more.
-                  </p>
-                  <a
-                    href="./useful-links.html"
-                    class="tt-nav-link w-fit inline-flex items-center gap-2 text-sm font-semibold text-primary"
-                  >
-                    Open resource
-                    <span aria-hidden="true">→</span>
-                  </a>
-                </article>
-                <article data-tags="Computer Systems" class="tt-surface p-6 flex flex-col gap-3">
-                  <div class="tt-pill w-fit">Computer Systems</div>
-                  <h2 class="text-xl font-semibold text-dark">Von Neumann Architecture Simulator</h2>
-                  <p class="text-slate-600 text-sm flex-1">
-                    An interactive CPU simulator: step through the fetch-decode-execute cycle, watch
-                    data move along the bus, and write your own programs. Includes revision notes and
-                    exam-style questions.
-                  </p>
-                  <a
-                    href="./von-neumann-architecture.html"
-                    class="tt-nav-link w-fit inline-flex items-center gap-2 text-sm font-semibold text-primary"
-                  >
-                    Open resource
-                    <span aria-hidden="true">→</span>
-                  </a>
-                </article>
-                <article data-tags="Algorithms" class="tt-surface p-6 flex flex-col gap-3">
-                  <div class="flex flex-wrap gap-2">
-                    <div class="tt-pill w-fit">Algorithms</div>
-                    <div class="tt-pill w-fit">In development</div>
-                  </div>
-                  <h2 class="text-xl font-semibold text-dark">Searches &amp; Ordering in Python</h2>
-                  <p class="text-slate-600 text-sm flex-1">
-                    Common search and sorting algorithms in Python, including linear search, binary
-                    search, bubble sort and insertion sort, with classroom-ready explanations and examples.
-                  </p>
-                  <a
-                    href="./searches-ordering-python.html"
-                    class="tt-nav-link w-fit inline-flex items-center gap-2 text-sm font-semibold text-primary"
-                  >
-                    Open resource
-                    <span aria-hidden="true">→</span>
-                  </a>
-                </article>
-              </div>
+              <details class="tt-collapse border-b border-slate-300">
+                <summary class="flex items-center justify-between gap-3 py-4">
+                  <h2 class="text-xl font-semibold text-dark">Algorithms</h2>
+                  <span class="tt-collapse-icon font-mono text-slate-500" aria-hidden="true"></span>
+                </summary>
+                <ul class="mb-4">
+                  <li>
+                    <a href="./searches-ordering-python.html" class="group flex items-start justify-between gap-4 border-t border-slate-200 py-3">
+                      <span>
+                        <span class="flex flex-wrap items-center gap-2 font-semibold text-dark group-hover:text-primary">Searches &amp; Ordering in Python <span class="tt-pill !text-[0.6rem] !py-0">In development</span></span>
+                        <span class="block text-sm text-slate-600">Common search and sorting algorithms in Python, including linear search, binary search, bubble sort and insertion sort, with classroom-ready explanations and examples.</span>
+                      </span>
+                      <span aria-hidden="true" class="font-mono text-slate-400 group-hover:text-primary">→</span>
+                    </a>
+                  </li>
+                </ul>
+              </details>
 
-              <p id="no-results" class="hidden text-sm text-slate-400 italic text-center">No resources match this filter.</p>
+              <details class="tt-collapse border-b border-slate-300">
+                <summary class="flex items-center justify-between gap-3 py-4">
+                  <h2 class="text-xl font-semibold text-dark">General</h2>
+                  <span class="tt-collapse-icon font-mono text-slate-500" aria-hidden="true"></span>
+                </summary>
+                <ul class="mb-4">
+                  <li>
+                    <a href="./useful-links.html" class="group flex items-start justify-between gap-4 border-t border-slate-200 py-3">
+                      <span>
+                        <span class="block font-semibold text-dark group-hover:text-primary">Useful Links</span>
+                        <span class="block text-sm text-slate-600">A curated library of tools, resources and references for CS, covering IDEs, Python, networking, AI, data sources, logic gates and more.</span>
+                      </span>
+                      <span aria-hidden="true" class="font-mono text-slate-400 group-hover:text-primary">→</span>
+                    </a>
+                  </li>
+                </ul>
+              </details>
 
-              <p class="text-xs text-slate-500 text-center">
-                More Computer Science resources will be added here over time.
-              </p>
             </section>
 
-            <script>
-              const cards = document.querySelectorAll('#resource-grid [data-tags]');
-              const buttons = document.querySelectorAll('.tag-btn');
-              const noResults = document.getElementById('no-results');
-
-              buttons.forEach(btn => {
-                btn.addEventListener('click', () => {
-                  const tag = btn.dataset.tag;
-
-                  buttons.forEach(b => {
-                    b.classList.remove('bg-primary', 'text-white');
-                    b.classList.add('bg-slate-100', 'text-slate-700');
-                  });
-                  btn.classList.add('bg-primary', 'text-white');
-                  btn.classList.remove('bg-slate-100', 'text-slate-700');
-
-                  let visible = 0;
-                  cards.forEach(card => {
-                    const tags = card.dataset.tags.split(',').map(t => t.trim());
-                    const show = tag === 'all' || tags.includes(tag);
-                    card.style.display = show ? '' : 'none';
-                    if (show) visible++;
-                  });
-
-                  noResults.classList.toggle('hidden', visible > 0);
-                });
-              });
-            </script>
+            <p class="text-xs text-slate-500 text-center">
+              More Computer Science resources will be added here over time.
+            </p>
           </main>
 
           <footer class="mt-8 pt-4">
             <div class="tt-title-block">
               <div class="cell"><span class="k">Project</span><span class="v">Practical Teacher Toolkit</span></div>
               <div class="cell"><span class="k">Sheet</span><span class="v muted">Computer Science</span></div>
-              <div class="cell"><span class="k">Rev</span><span class="v muted">2026.07</span></div>
+              <div class="cell"><span class="k">Rev</span><span class="v muted">2026.12</span></div>
               <div class="cell"><span class="k">Level</span><span class="v muted">JC &amp; LC</span></div>
             </div>
           </footer>

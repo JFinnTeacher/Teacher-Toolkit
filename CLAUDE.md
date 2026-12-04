@@ -60,24 +60,26 @@ Keep the `#resources`, `#tools` and `#class-lists` anchors: other pages link to 
 - **Feedback Generator** — CSV upload (students + comment bank), generates comments, download as CSV
 
 ## Computer Science content
-All linked from `content/computer-science/index.html` as resource cards. Each card's
-`data-tags` must match a tag filter button; current tags: **General**, **Computer Systems**,
-**Algorithms**.
-- **Useful Links** (`useful-links.html`, tag General) — JSON-driven link library (see below)
-- **Von Neumann Architecture Simulator** (`von-neumann-architecture.html`, tag Computer
-  Systems) — interactive CPU simulator (fetch-decode-execute, bus animation, editable
+`content/computer-science/index.html` is the full list. It uses the same collapsible
+`<details class="tt-collapse">` groups as the homepage, one per topic, closed by default,
+each listing **every** resource in that topic as a row (no 3-item limit here). Current
+topics: **Computer Systems**, **Algorithms**, **General**. A new topic = a new `<details>`
+group; no filter buttons or JS to update.
+- **Useful Links** (`useful-links.html`, topic General) — JSON-driven link library (see below)
+- **Von Neumann Architecture Simulator** (`von-neumann-architecture.html`, topic
+  Computer Systems) — interactive CPU simulator (fetch-decode-execute, bus animation, editable
   16-cell memory, sample programs) plus revision notes and exam-style questions. Script in
   `assets/js/vonNeumann.js`; page-specific CSS in a `<style>` block scoped under `.vn`,
   using only `base.css` tokens so light/dark both work
-- **Searches & Ordering in Python** (`searches-ordering-python.html`, tag Algorithms) —
-  placeholder page, intro only; its index card carries an "In development" pill. Remove that
+- **Searches & Ordering in Python** (`searches-ordering-python.html`, topic Algorithms)
+  — placeholder page, intro only; its CS index and homepage rows carry an "In development" pill. Remove that
   pill once real content is added
 
 ### Adding a user-supplied interactive page
 When the owner provides a finished single-file HTML resource, they drop it in
 `_briefs/assets/`. Restyle it into the site shell (sheet frame, nav, title block, cookie
 banner, shared `tailwind.config`), move its JS to `assets/js/<name>.js`, scope its CSS under
-a page class, replace hardcoded colours with `base.css` tokens, add an index card, then
+a page class, replace hardcoded colours with `base.css` tokens, add a row to its topic on the CS index (and the homepage if featured), then
 delete the original from `_briefs/assets/`.
 
 ## Design conventions
@@ -157,7 +159,6 @@ Current JSON-driven pages:
 ## Current focus / known gaps
 - `content/engineering/` is a placeholder — needs real content
 - Class list management currently lives only on the landing page modal
-- CS index tag filter buttons must be updated manually when new resource cards are added
 - Header/footer/cookie-banner markup is duplicated per page (no build step means no
   shared partial) — copy drift is possible; keep pages in sync by hand when editing
   shared chrome
