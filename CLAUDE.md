@@ -26,6 +26,7 @@ assets/
     lollypopQuestions.js
     studentList.js
     feedbackGenerator.js
+    vonNeumann.js       # Simulator script for the Von Neumann content page
 tools/                  # One HTML file per tool
 content/
   engineering/
@@ -40,6 +41,27 @@ _briefs/                # Content briefs (not served by GitHub Pages)
 - **Lollypop Questions** — random responder/questioner pairs, refusal tracking
 - **Student Questioning List** — roster upload, cold-call randomiser, history log
 - **Feedback Generator** — CSV upload (students + comment bank), generates comments, download as CSV
+
+## Computer Science content
+All linked from `content/computer-science/index.html` as resource cards. Each card's
+`data-tags` must match a tag filter button; current tags: **General**, **Computer Systems**,
+**Algorithms**.
+- **Useful Links** (`useful-links.html`, tag General) — JSON-driven link library (see below)
+- **Von Neumann Architecture Simulator** (`von-neumann-architecture.html`, tag Computer
+  Systems) — interactive CPU simulator (fetch-decode-execute, bus animation, editable
+  16-cell memory, sample programs) plus revision notes and exam-style questions. Script in
+  `assets/js/vonNeumann.js`; page-specific CSS in a `<style>` block scoped under `.vn`,
+  using only `base.css` tokens so light/dark both work
+- **Searches & Ordering in Python** (`searches-ordering-python.html`, tag Algorithms) —
+  placeholder page, intro only; its index card carries an "In development" pill. Remove that
+  pill once real content is added
+
+### Adding a user-supplied interactive page
+When the owner provides a finished single-file HTML resource, they drop it in
+`_briefs/assets/`. Restyle it into the site shell (sheet frame, nav, title block, cookie
+banner, shared `tailwind.config`), move its JS to `assets/js/<name>.js`, scope its CSS under
+a page class, replace hardcoded colours with `base.css` tokens, add an index card, then
+delete the original from `_briefs/assets/`.
 
 ## Design conventions
 Visual direction: **"drawing sheet"** — a technical/blueprint aesthetic. Light theme
