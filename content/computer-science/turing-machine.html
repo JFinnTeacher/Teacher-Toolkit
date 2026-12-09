@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Turing Machine Simulator • The Practical Teacher Toolkit</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com?plugins=typography,forms"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              primary: "rgb(var(--tt-primary-rgb) / <alpha-value>)",
+              accent: "rgb(var(--tt-primary-rgb) / <alpha-value>)",
+              dark: "rgb(var(--tt-ink-rgb) / <alpha-value>)",
+              slate: {
+                50: "rgb(var(--tt-slate-50-rgb) / <alpha-value>)",
+                100: "rgb(var(--tt-slate-100-rgb) / <alpha-value>)",
+                200: "rgb(var(--tt-slate-200-rgb) / <alpha-value>)",
+                300: "rgb(var(--tt-slate-300-rgb) / <alpha-value>)",
+                400: "rgb(var(--tt-slate-400-rgb) / <alpha-value>)",
+                500: "rgb(var(--tt-slate-500-rgb) / <alpha-value>)",
+                600: "rgb(var(--tt-slate-600-rgb) / <alpha-value>)",
+                700: "rgb(var(--tt-slate-700-rgb) / <alpha-value>)",
+                800: "rgb(var(--tt-slate-800-rgb) / <alpha-value>)",
+                900: "rgb(var(--tt-slate-900-rgb) / <alpha-value>)",
+              },
+            },
+            fontFamily: {
+              mono: ["Cascadia Code", "Consolas", "SFMono-Regular", "Menlo", "monospace"],
+              serif: ["Cambria", "Iowan Old Style", "Georgia", "serif"],
+            },
+            borderRadius: {
+              full: "0.5rem",
+              "3xl": "0.75rem",
+              "2xl": "0.625rem",
+            },
+            boxShadow: {
+              glow: "0 1px 2px rgba(20, 45, 69, 0.12)",
+            },
+          },
+        },
+      };
+    </script>
+    <link rel="stylesheet" href="../../assets/css/base.css" />
+    <style>
+      /* ---------------------------------------------------------------
+         Turing machine simulator: page-specific styles, scoped to .tm.
+         All colours come from base.css tokens so light/dark both work.
+      --------------------------------------------------------------- */
+      :root {
+        --tm-ok: #2f7d3f;
+        --tm-hl: rgb(var(--tt-primary-rgb) / 0.1);
+        --tm-cw: 48px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root { --tm-ok: #7fd49a; --tm-hl: rgb(var(--tt-primary-rgb) / 0.16); }
+      }
+      [data-theme="dark"] { --tm-ok: #7fd49a; --tm-hl: rgb(var(--tt-primary-rgb) / 0.16); }
+      [data-theme="light"] { --tm-ok: #2f7d3f; --tm-hl: rgb(var(--tt-primary-rgb) / 0.1); }
+
+      .tm { color: var(--tt-color-ink); line-height: 1.45; }
+      .tm code { font-family: var(--tt-font-mono); font-size: 0.92em; }
+
+      /* Layout: main column + side panel side by side on wide screens */
+      .tm-layout { display: grid; grid-template-columns: 1fr; gap: 20px; align-items: start; }
+      .tm-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+      .tm-panel { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); }
+      @media (min-width: 1240px) {
+        .tm-layout { grid-template-columns: minmax(0, 1fr) 370px; }
+        .tm-panel { grid-template-columns: 1fr; }
+      }
+      .tm-card { padding: 14px 16px; min-width: 0; }
+
+      .tm-card-title {
+        font-family: var(--tt-font-mono); font-size: 0.72rem; font-weight: 700;
+        letter-spacing: 0.1em; text-transform: uppercase; color: var(--tt-color-primary);
+        margin: 0 0 10px;
+      }
+      .tm .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+      .tm .card-head .tm-card-title { margin: 0; }
+      .tm .hint { font-size: 0.82rem; color: var(--tt-color-ink-muted); margin: 8px 0 0; }
+
+      /* ---------- Controls ---------- */
+      .tm button {
+        font-family: var(--tt-font-mono); font-size: 0.82rem; font-weight: 600; padding: 7px 10px;
+        border-radius: var(--tt-radius-md); border: 1px solid var(--tt-color-border-strong);
+        background: var(--tt-color-surface); color: var(--tt-color-ink); cursor: pointer;
+        transition: border-color 150ms ease, color 150ms ease, opacity 150ms ease;
+      }
+      .tm button:hover:not(:disabled) { border-color: var(--tt-color-primary); color: var(--tt-color-primary); }
+      .tm button:disabled { opacity: 0.45; cursor: not-allowed; }
+      .tm button.primary, .tm button.tool.on { background: var(--tt-color-primary); color: #fff; border-color: var(--tt-color-primary); }
+      .tm button.primary:hover:not(:disabled), .tm button.tool.on:hover:not(:disabled) { color: #fff; opacity: 0.9; }
+      .tm button.small { font-size: 0.76rem; padding: 4px 8px; }
+      .tm button:focus-visible, .tm select:focus-visible, .tm input:focus-visible { outline: 2px solid var(--tt-color-primary); outline-offset: 2px; }
+
+      .tm input[type="text"], .tm input[type="number"], .tm select {
+        font-size: 0.92rem; padding: 4px 6px; border: 1px solid var(--tt-color-border-strong);
+        border-radius: 4px; background-color: var(--tt-color-surface); color: var(--tt-color-ink); box-shadow: none;
+      }
+      .tm select { padding-right: 2rem; }
+      .tm input:disabled, .tm select:disabled { background-color: var(--tt-color-muted); color: var(--tt-color-ink-faint); }
+      .tm label.ctl {
+        font-family: var(--tt-font-mono); font-size: 0.72rem; font-weight: 600; text-transform: uppercase;
+        letter-spacing: 0.06em; color: var(--tt-color-ink-muted);
+      }
+
+      /* ---------- Tape ---------- */
+      .tm .tape-row { display: flex; align-items: flex-start; gap: 10px; margin-top: 10px; overflow-x: auto; padding-bottom: 4px; }
+      .tm .state-label { flex: 0 0 auto; width: 96px; padding-top: 34px; font-size: 1.1rem; white-space: nowrap; }
+      .tm .state-label b { font-family: var(--tt-font-mono); }
+      .tm .tape-wrap { position: relative; flex: 0 0 auto; }
+      .tm .tape { display: flex; }
+      .tm .col { width: var(--tm-cw); text-align: center; }
+      .tm .idx { display: block; font-family: var(--tt-font-mono); font-size: 0.66rem; color: var(--tt-color-ink-faint); height: 18px; line-height: 18px; }
+      .tm .tcell {
+        display: flex; align-items: center; justify-content: center;
+        width: var(--tm-cw); height: 56px; padding: 0; border-radius: 0;
+        border: 2px solid var(--tt-color-ink); border-left: none; background: var(--tt-color-surface);
+        font-family: var(--tt-font-mono); font-size: 1.55rem; font-weight: 700; color: var(--tt-color-ink);
+        transition: none;
+      }
+      .tm .tcell.first { border-left: 2px solid var(--tt-color-ink); }
+      .tm .tcell.blank { color: var(--tt-color-ink-faint); font-weight: 400; }
+      .tm .tcell.ell { border-left: none; border-right: none; color: var(--tt-color-ink-faint); font-weight: 400; background: transparent; }
+      .tm button.tcell:hover:not(:disabled) { background: var(--tt-color-muted); border-color: var(--tt-color-ink); color: var(--tt-color-ink); }
+      .tm button.tcell.blank:hover:not(:disabled) { color: var(--tt-color-ink-faint); }
+      .tm button.tcell:disabled { opacity: 1; cursor: default; }
+      .tm .tcell.reading { background: var(--tm-hl) !important; box-shadow: inset 0 0 0 3px var(--tt-color-primary); }
+      .tm .tcell.flash { animation: tm-flash 1s ease-out; }
+      @keyframes tm-flash { from { background: rgb(var(--tt-primary-rgb) / 0.35); } to { background: var(--tt-color-surface); } }
+      .tm .head-row { display: flex; height: 58px; }
+      .tm .slot { width: var(--tm-cw); height: 58px; border: none; background: transparent; padding: 0; border-radius: 4px; }
+      .tm .slot:hover:not(:disabled) { background: var(--tt-color-muted); }
+      .tm .slot:disabled { cursor: default; opacity: 1; }
+      .tm .head {
+        position: absolute; top: 74px; width: var(--tm-cw); height: 58px; pointer-events: none;
+        display: flex; flex-direction: column; align-items: center; transition: left 0.35s ease;
+        color: var(--tt-color-ink);
+      }
+      .tm .head svg { display: block; }
+      .tm .head span { font-family: var(--tt-font-mono); font-size: 0.6rem; color: var(--tt-color-ink-muted); line-height: 1; margin-top: 3px; white-space: nowrap; }
+      .tm .tape-tools { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; margin-top: 6px; }
+      .tm .field { display: flex; flex-direction: column; gap: 3px; }
+      .tm #tape-input { width: 220px; font-family: var(--tt-font-mono); letter-spacing: 2px; }
+      .tm #head-input { width: 80px; }
+      .tm .pan { display: flex; gap: 6px; }
+      .tm .output {
+        margin-top: 10px; padding: 8px 12px; border-radius: 4px; font-size: 0.97rem; display: none;
+        background: var(--tt-color-muted); border-left: 3px solid var(--tm-ok);
+      }
+      .tm .output.show { display: block; }
+      .tm .output.stuck { border-left-color: var(--tt-color-primary); }
+      .tm .output code { font-size: 1.1rem; font-weight: 700; letter-spacing: 2px; }
+
+      /* ---------- Diagram ---------- */
+      .tm #diagram { width: 100%; height: auto; display: block; max-height: 340px; }
+      .tm .node circle { fill: var(--tt-color-surface); stroke: var(--tt-color-ink); stroke-width: 2; }
+      .tm .node text { font-family: var(--tt-font-mono); font-size: 15px; font-weight: 700; fill: var(--tt-color-ink); text-anchor: middle; dominant-baseline: central; }
+      .tm .node.on circle { fill: var(--tt-color-ink); stroke: var(--tt-color-ink); }
+      .tm .node.on circle.inner { stroke: var(--tt-color-surface); fill: none; }
+      .tm .node.on text { fill: var(--tt-color-surface); }
+      .tm .edge { fill: none; stroke: var(--tt-color-ink-muted); stroke-width: 1.6; }
+      .tm .edge.on { stroke: var(--tt-color-primary); stroke-width: 3; }
+      .tm .mk { fill: var(--tt-color-ink-muted); }
+      .tm .mk.mk-on { fill: var(--tt-color-primary); }
+      .tm .elabel { font-family: var(--tt-font-mono); font-size: 13px; fill: var(--tt-color-ink-muted); }
+      .tm .elabel.on { fill: var(--tt-color-primary); font-weight: 700; }
+      .tm .start-lbl { font-family: var(--tt-font-mono); font-size: 12px; fill: var(--tt-color-ink-faint); }
+      .tm .d-empty { font-size: 15px; fill: var(--tt-color-ink-faint); }
+
+      /* ---------- Diagram builder ---------- */
+      .tm #diagram-card { position: relative; }
+      .tm .builder-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 2px 0 6px; }
+      .tm .builder-bar .sep { flex: 1; }
+      .tm .builder-hint { font-size: 0.85rem; color: var(--tt-color-ink-muted); margin: 0 0 4px; min-height: 1.3em; }
+      .tm .builder-hint.warn { color: var(--tt-color-primary); }
+      .tm #diagram .node { cursor: grab; touch-action: none; }
+      .tm #diagram.dragging .node { cursor: grabbing; }
+      .tm #diagram.tool-arrow .node { cursor: crosshair; }
+      .tm #diagram.tool-state { cursor: copy; }
+      .tm #diagram.tool-state .node { cursor: grab; }
+      .tm #diagram .edge-hit { fill: none; stroke: transparent; stroke-width: 14; cursor: pointer; }
+      .tm #diagram .elabel { cursor: pointer; }
+      .tm #diagram.locked .node, .tm #diagram.locked .edge-hit, .tm #diagram.locked .elabel { cursor: default; }
+      .tm .node.sel circle { stroke: var(--tt-color-primary); stroke-width: 3.5; }
+      .tm .rubber { fill: none; stroke: var(--tt-color-primary); stroke-width: 2; stroke-dasharray: 6 4; pointer-events: none; }
+      .tm .popup {
+        position: absolute; z-index: 20; width: 300px; background: var(--tt-color-surface);
+        border: 1.5px solid var(--tt-color-ink); border-radius: var(--tt-radius-md);
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18); padding: 10px 12px; font-size: 0.9rem;
+      }
+      .tm .popup[hidden] { display: none; }
+      .tm .popup .pop-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+      .tm .popup .pop-head b { font-family: var(--tt-font-mono); font-size: 0.85rem; }
+      .tm .popup .pop-x { padding: 0 8px; font-size: 0.9rem; line-height: 1.6; }
+      .tm .popup .pop-row { display: flex; align-items: center; gap: 6px; margin: 6px 0; flex-wrap: wrap; }
+      .tm .popup .pop-row label { display: flex; align-items: center; gap: 6px; }
+      .tm .popup .pop-row input[type="text"] { width: 90px; font-family: var(--tt-font-mono); text-transform: uppercase; }
+      .tm .popup input[type="checkbox"] { color: var(--tt-color-primary); border-color: var(--tt-color-border-strong); }
+      .tm .popup select { font-family: var(--tt-font-mono); width: 100%; }
+      .tm .popup .rule-row { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 6px; align-items: end; margin: 4px 0; }
+      .tm .popup .rule-row label {
+        display: flex; flex-direction: column; gap: 2px; font-family: var(--tt-font-mono); font-size: 0.66rem;
+        font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--tt-color-ink-muted);
+      }
+      .tm .popup .pop-msg { color: var(--tt-color-primary); font-size: 0.85rem; margin: 4px 0 0; }
+      .tm .popup .pop-actions { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; }
+      .tm .popup .pop-note { font-size: 0.8rem; color: var(--tt-color-ink-muted); margin: 6px 0 0; }
+
+      /* ---------- Transition table ---------- */
+      .tm .settings { display: flex; flex-wrap: wrap; gap: 16px; margin: 10px 0; }
+      .tm .settings input { width: 130px; }
+      .tm .table-scroll { overflow-x: auto; }
+      .tm table.rules { border-collapse: collapse; width: 100%; }
+      .tm table.rules th, .tm table.rules td { border: 1px solid var(--tt-color-border); padding: 4px 6px; text-align: center; }
+      .tm table.rules th {
+        background: var(--tt-color-muted); font-family: var(--tt-font-mono); font-size: 0.66rem; font-weight: 700;
+        text-transform: uppercase; letter-spacing: 0.06em; line-height: 1.3; color: var(--tt-color-ink-muted);
+      }
+      .tm table.rules td input { width: 74px; text-align: center; font-family: var(--tt-font-mono); text-transform: uppercase; }
+      .tm table.rules td select { font-family: var(--tt-font-mono); }
+      .tm table.rules td.num { font-family: var(--tt-font-mono); color: var(--tt-color-ink-faint); font-size: 0.8rem; width: 34px; }
+      .tm table.rules tr.active-row td { background: var(--tm-hl); }
+      .tm table.rules tr.active-row td.num { color: var(--tt-color-primary); font-weight: 700; }
+      .tm table.rules tr.bad td { background: rgb(var(--tt-primary-rgb) / 0.2); }
+      .tm .del { padding: 2px 8px; font-size: 0.8rem; }
+      .tm .empty-row td { color: var(--tt-color-ink-muted); font-style: italic; padding: 10px; }
+      .tm .table-tools { display: flex; gap: 10px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+      .tm .msgs { margin: 8px 0 0; padding: 0; list-style: none; font-size: 0.88rem; }
+      .tm .msgs li { padding: 4px 8px; border-radius: 4px; margin-top: 4px; border-left: 3px solid; }
+      .tm .msgs li.err { background: rgb(var(--tt-primary-rgb) / 0.12); color: var(--tt-color-primary); border-color: var(--tt-color-primary); }
+      .tm .msgs li.warn { background: var(--tt-color-muted); color: var(--tt-color-ink-muted); border-color: var(--tt-color-border-strong); }
+      .tm .locked-note { font-size: 0.85rem; color: var(--tt-color-primary); display: none; }
+      .tm .locked .locked-note { display: inline; }
+
+      /* ---------- Tape summary ---------- */
+      .tm .summary { max-height: 360px; overflow: auto; }
+      /* Bottom padding leaves room for the ▲ under the head cell, so rows don't overflow and clip when auto-scrolled */
+      .tm .srow { display: flex; align-items: center; gap: 10px; padding: 3px 0 18px; }
+      .tm .srow .slbl { flex: 0 0 auto; width: 150px; font-size: 0.85rem; color: var(--tt-color-ink-muted); }
+      .tm .srow .slbl b { font-family: var(--tt-font-mono); color: var(--tt-color-ink); }
+      .tm .mtape { display: flex; }
+      .tm .mtape span {
+        position: relative; width: 26px; height: 26px; line-height: 22px; text-align: center;
+        border: 2px solid var(--tt-color-border-strong); border-left: none; font-family: var(--tt-font-mono); font-size: 0.95rem;
+      }
+      .tm .mtape span:first-child { border-left: 2px solid var(--tt-color-border-strong); }
+      .tm .mtape span.b { color: var(--tt-color-ink-faint); }
+      .tm .mtape span.h { background: var(--tm-hl); font-weight: 700; }
+      .tm .mtape span.h::after { content: "\25B2"; position: absolute; left: 0; right: 0; top: 24px; font-size: 0.7rem; color: var(--tt-color-ink); }
+      .tm .srow.final .slbl { color: var(--tm-ok); font-weight: 700; }
+      .tm .srow.final .slbl b { color: var(--tm-ok); }
+      .tm .gap-row { font-size: 0.82rem; color: var(--tt-color-ink-faint); padding: 2px 0 10px; }
+
+      /* ---------- Side panel ---------- */
+      .tm .prog-desc { font-size: 0.85rem; color: var(--tt-color-ink-muted); margin: 6px 0 10px; }
+      .tm #example { width: 100%; margin-top: 4px; padding: 6px 2rem 6px 8px; border-radius: var(--tt-radius-md); }
+      .tm .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .tm .speed { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+      .tm .speed input { flex: 1; accent-color: var(--tt-color-primary); }
+
+      .tm .phases { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 12px; }
+      .tm .phase {
+        flex: 1; text-align: center; padding: 7px 2px; border: 1.5px solid var(--tt-color-border-strong);
+        border-radius: var(--tt-radius-md); background: var(--tt-color-surface);
+        font-family: var(--tt-font-mono); font-size: 0.76rem; font-weight: 600;
+      }
+      .tm .phase.on { background: var(--tm-hl); color: var(--tt-color-primary); border: 2px solid var(--tt-color-primary); font-weight: 700; }
+      .tm .phase-arrow { flex: 0 0 auto; padding: 0 3px; color: var(--tt-color-ink-faint); font-weight: 700; }
+      .tm .explain { font-size: 0.97rem; min-height: 6em; }
+      .tm .explain.error { color: var(--tt-color-primary); }
+      .tm .explain.done { color: var(--tm-ok); }
+      .tm .status { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+      .tm .stat { background: var(--tt-color-muted); border: 1px solid var(--tt-color-border); border-radius: 4px; padding: 4px 6px; text-align: center; }
+      .tm .stat .k { display: block; font-size: 0.72rem; color: var(--tt-color-ink-muted); }
+      .tm .stat .v { display: block; font-family: var(--tt-font-mono); font-size: 1.1rem; font-weight: 700; }
+
+      .tm .log { max-height: 260px; overflow-y: auto; font-size: 0.83rem; margin: 0; padding-left: 0; list-style: none; }
+      .tm .log li { padding: 1px 0; }
+      .tm .log li.cyc {
+        font-family: var(--tt-font-mono); font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+        letter-spacing: 0.06em; margin-top: 8px; padding-top: 4px; border-top: 1px solid var(--tt-color-border);
+      }
+      .tm .log li.cyc:first-child { margin-top: 0; border-top: none; }
+      .tm .log li.end { font-weight: 700; margin-top: 8px; color: var(--tm-ok); }
+      .tm .log .ph { display: inline-block; width: 64px; font-family: var(--tt-font-mono); font-size: 0.75rem; color: var(--tt-color-ink-faint); }
+
+      .tm details > summary {
+        cursor: pointer; font-family: var(--tt-font-mono); font-size: 0.72rem; font-weight: 700;
+        letter-spacing: 0.1em; text-transform: uppercase; color: var(--tt-color-primary);
+      }
+      .tm details p, .tm details li { font-size: 0.9rem; }
+      .tm details ol { list-style: decimal; padding-left: 20px; margin: 8px 0 4px; }
+      .tm details ol li { margin-bottom: 4px; }
+
+      /* ---------- Revision and exam practice ---------- */
+      .tm-revision { display: grid; grid-template-columns: 1fr; gap: 20px; align-items: start; }
+      @media (min-width: 1000px) { .tm-revision { grid-template-columns: 1fr 1fr; } }
+      .tm-revision > .tt-surface { padding: 22px 24px; }
+      .tm-revision h3 { font-size: 1rem; font-weight: 600; margin: 16px 0 4px; }
+      .tm-revision p, .tm-revision li { font-size: 0.93rem; color: var(--tt-color-ink-muted); }
+      .tm-revision p b, .tm-revision li b { color: var(--tt-color-ink); }
+      .tm-revision ul { list-style: disc; padding-left: 20px; margin: 4px 0; }
+      .tm-revision > .tt-surface > ol { list-style: decimal; padding-left: 20px; margin: 4px 0; }
+      .tm-revision ul li, .tm-revision > .tt-surface > ol li { margin-bottom: 3px; }
+      .tm-revision > .tt-surface > p { margin-bottom: 6px; }
+      .tm table.rt { border-collapse: collapse; font-size: 0.86rem; margin: 8px 0; }
+      .tm table.rt th, .tm table.rt td { border: 1px solid var(--tt-color-border); padding: 3px 8px; text-align: center; color: var(--tt-color-ink); }
+      .tm table.rt th {
+        background: var(--tt-color-muted); font-family: var(--tt-font-mono); font-size: 0.66rem;
+        text-transform: uppercase; letter-spacing: 0.06em;
+      }
+
+      .tm .q { border-top: 1px solid var(--tt-color-border); padding: 12px 0; }
+      .tm .q:first-of-type { border-top: none; padding-top: 0; }
+      .tm .q .qtext { font-size: 0.94rem; color: var(--tt-color-ink); }
+      .tm .q .marks { font-family: var(--tt-font-mono); color: var(--tt-color-ink-faint); font-size: 0.78rem; white-space: nowrap; }
+      .tm .q details { margin-top: 6px; }
+      .tm .q details > summary { font-size: 0.68rem; }
+      .tm .q details > div {
+        background: var(--tt-color-muted); border-left: 3px solid var(--tt-color-border-strong);
+        padding: 6px 10px; margin-top: 6px; font-size: 0.9rem; color: var(--tt-color-ink);
+      }
+      .tm .q .sim-tag { font-size: 0.62rem; padding: 0.05rem 0.4rem; margin-right: 4px; vertical-align: 1px; }
+      .tm .check-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
+      .tm .check-row input { font-family: var(--tt-font-mono); letter-spacing: 1px; width: 160px; }
+      .tm .feedback { font-size: 0.9rem; font-weight: 600; }
+      .tm .feedback.right { color: var(--tm-ok); }
+      .tm .feedback.wrong { color: var(--tt-color-primary); }
+      .tm .mini-tape { font-family: var(--tt-font-mono); letter-spacing: 3px; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .tm .tcell.flash { animation: none; }
+        .tm .head { transition: none; }
+      }
+    </style>
+  </head>
+  <body class="min-h-screen">
+    <div class="tt-sheet">
+      <div class="tt-sheet-corner" aria-hidden="true"></div>
+      <div class="tt-ruler-top" aria-hidden="true">
+        <span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span>
+      </div>
+      <div class="tt-ruler-left" aria-hidden="true">
+        <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span>
+      </div>
+
+      <div class="tt-sheet-content">
+        <div class="max-w-[88rem] mx-auto px-4 py-8 md:py-12 space-y-10">
+          <header class="flex flex-wrap items-center justify-between gap-4">
+            <a
+              href="./index.html"
+              class="tt-nav-link inline-flex items-center gap-2 text-sm font-mono uppercase tracking-wide text-slate-600 hover:text-primary"
+            >
+              ← Back to Computer Science
+            </a>
+            <div class="flex items-center gap-3">
+              <span class="tt-pill">Computer Science</span>
+              <button
+                type="button"
+                data-theme-toggle
+                aria-pressed="false"
+                class="inline-flex items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-mono font-semibold text-slate-700 hover:text-primary"
+              >
+                <span data-theme-label>Switch to dark mode</span>
+              </button>
+            </div>
+          </header>
+
+          <main class="tm space-y-8">
+            <section class="tt-surface tt-frame-corners p-8 md:p-10 space-y-3">
+              <p class="tt-pill inline-block">Computer systems · LC</p>
+              <h1 class="font-serif font-normal text-3xl text-dark">Turing machine simulator</h1>
+              <p class="text-slate-600 max-w-3xl">
+                Set up the tape and the rules, then watch the machine read, write, move and update,
+                one step at a time. Build your own machines on the state transition diagram or in the
+                table, then use the revision notes and exam-style questions below.
+              </p>
+            </section>
+
+            <!-- ================= SIMULATOR ================= -->
+            <section class="tm-layout" aria-label="Simulator">
+
+              <!-- ================= MAIN ================= -->
+              <div class="tm-main">
+
+                <!-- Tape -->
+                <div class="tt-surface tm-card" id="tape-card">
+                  <div class="card-head">
+                    <h2 class="tm-card-title">Tape and read/write head</h2>
+                    <div class="pan">
+                      <button type="button" class="small" id="pan-left" aria-label="Scroll the tape left">&#9664; Scroll</button>
+                      <button type="button" class="small" id="pan-right" aria-label="Scroll the tape right">Scroll &#9654;</button>
+                    </div>
+                  </div>
+                  <div class="tape-row">
+                    <div class="state-label">State: <b id="tape-state">S0</b></div>
+                    <div class="tape-wrap">
+                      <div class="tape" id="tape"></div>
+                      <div class="head-row" id="head-row"></div>
+                      <div class="head" id="head" aria-hidden="true">
+                        <svg width="30" height="30" viewBox="0 0 30 30"><polygon points="15,2 28,13 28,28 2,28 2,13" fill="currentColor"/></svg>
+                        <span>Read/write head</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="tape-tools" id="tape-tools">
+                    <div class="field">
+                      <label class="ctl" for="tape-input">Input on the tape (0, 1 or B)</label>
+                      <input type="text" id="tape-input" autocomplete="off" spellcheck="false">
+                    </div>
+                    <div class="field">
+                      <label class="ctl" for="head-input">Head starts on cell</label>
+                      <input type="number" id="head-input" step="1">
+                    </div>
+                    <button type="button" id="btn-clear-tape">Clear tape</button>
+                  </div>
+                  <p class="hint" id="tape-hint">Click a cell to change it (B &rarr; 0 &rarr; 1), or type 0, 1 or B while a cell is selected. Click the space under a cell to put the head there. The tape is infinite: every cell you can't see holds a blank (B).</p>
+                  <div class="output" id="output" aria-live="polite"></div>
+                </div>
+
+                <!-- Diagram -->
+                <div class="tt-surface tm-card" id="diagram-card">
+                  <h2 class="tm-card-title">State transition diagram</h2>
+                  <div class="builder-bar" role="toolbar" aria-label="Diagram tools">
+                    <button type="button" class="small tool on" data-tool="move" aria-pressed="true">&#10021; Move / edit</button>
+                    <button type="button" class="small tool" data-tool="state" aria-pressed="false">&#9711; Add state</button>
+                    <button type="button" class="small tool" data-tool="arrow" aria-pressed="false">&#10142; Add arrow</button>
+                    <span class="sep"></span>
+                    <button type="button" class="small" id="btn-auto-layout">Auto layout</button>
+                  </div>
+                  <p class="builder-hint" id="builder-hint" aria-live="polite"></p>
+                  <svg id="diagram" class="tool-move" viewBox="0 0 760 320" role="img" aria-label="State transition diagram for the machine"></svg>
+                  <div class="popup" id="popup" hidden></div>
+                  <p class="hint">Each arrow is labelled <b>(read, write, move)</b>. The start state has an arrow coming in from the left. A <b>double circle</b> is a halting state. The current state is filled in, and the rule being used is marked in red. You can build the machine here or in the table below: each one updates the other.</p>
+                </div>
+
+                <!-- Table -->
+                <div class="tt-surface tm-card" id="table-card">
+                  <div class="card-head">
+                    <h2 class="tm-card-title">State transition table</h2>
+                    <span class="locked-note">The machine has started. Press <b>Reset</b> to change the rules.</span>
+                  </div>
+                  <div class="settings">
+                    <div class="field">
+                      <label class="ctl" for="start-state">Start state</label>
+                      <input type="text" id="start-state" autocomplete="off" spellcheck="false">
+                    </div>
+                    <div class="field">
+                      <label class="ctl" for="halt-states">Halting state(s)</label>
+                      <input type="text" id="halt-states" autocomplete="off" spellcheck="false" placeholder="e.g. S2">
+                    </div>
+                  </div>
+                  <div class="table-scroll">
+                    <table class="rules">
+                      <thead>
+                        <tr><th>Rule</th><th>Current<br>state</th><th>Read<br>(input)</th><th>Write<br>(output)</th><th>Direction to<br>move r/w head</th><th>Next<br>state</th><th><span class="sr-only">Delete</span></th></tr>
+                      </thead>
+                      <tbody id="tt-body"></tbody>
+                    </table>
+                  </div>
+                  <datalist id="state-names"></datalist>
+                  <div class="table-tools">
+                    <button type="button" id="btn-add-rule">+ Add rule</button>
+                  </div>
+                  <ul class="msgs" id="table-msgs" aria-live="polite"></ul>
+                </div>
+
+                <!-- Summary -->
+                <div class="tt-surface tm-card">
+                  <h2 class="tm-card-title">Tape summary</h2>
+                  <p class="hint" style="margin:0 0 10px">The tape after each transition. The &#9650; shows where the head is.</p>
+                  <div class="summary" id="summary"></div>
+                </div>
+              </div>
+
+              <!-- ================= SIDE PANEL ================= -->
+              <div class="tm-panel">
+
+                <div class="tt-surface tm-card">
+                  <h2 class="tm-card-title">Controls</h2>
+                  <label class="ctl" for="example">Machine</label>
+                  <select id="example"></select>
+                  <div class="prog-desc" id="prog-desc"></div>
+                  <div class="buttons">
+                    <button id="btn-step" class="primary" type="button">Step</button>
+                    <button id="btn-trans" type="button">Step transition</button>
+                    <button id="btn-run" type="button">Run</button>
+                    <button id="btn-reset" type="button">Reset</button>
+                  </div>
+                  <div class="speed">
+                    <label class="ctl" for="speed">Speed</label>
+                    <input type="range" id="speed" min="1" max="5" value="3">
+                  </div>
+                  <p class="hint"><b>Step</b> shows one part of a transition (Read, Write, Move or Update). <b>Step transition</b> does a whole transition.</p>
+                </div>
+
+                <div class="tt-surface tm-card">
+                  <h2 class="tm-card-title">What is happening?</h2>
+                  <div class="phases" aria-label="The four parts of a transition">
+                    <div class="phase" id="ph-read">Read</div><span class="phase-arrow">&rarr;</span>
+                    <div class="phase" id="ph-write">Write</div><span class="phase-arrow">&rarr;</span>
+                    <div class="phase" id="ph-move">Move</div><span class="phase-arrow">&rarr;</span>
+                    <div class="phase" id="ph-update">Update</div>
+                  </div>
+                  <div class="explain" id="explain" aria-live="polite"></div>
+                  <div class="status">
+                    <div class="stat"><span class="k">State</span><span class="v" id="st-state">S0</span></div>
+                    <div class="stat"><span class="k">Head on cell</span><span class="v" id="st-head">0</span></div>
+                    <div class="stat"><span class="k">Transitions</span><span class="v" id="st-steps">0</span></div>
+                  </div>
+                </div>
+
+                <div class="tt-surface tm-card">
+                  <h2 class="tm-card-title">Step log</h2>
+                  <ol class="log" id="log"></ol>
+                </div>
+
+                <div class="tt-surface tm-card">
+                  <details>
+                    <summary>Things to try</summary>
+                    <ol>
+                      <li>Load <i>Unary increment</i>. Before you press anything, predict what will be on the tape when it halts. Then run it to check.</li>
+                      <li>Change the input to <code>BB11111BB</code> (the number 5). How many transitions does the machine make now? Can you find a rule for any number <i>n</i>?</li>
+                      <li>Change rule 3 so the head moves <b>L</b> instead of R. Does the output change? What does change?</li>
+                      <li>Delete rule 3 and run the machine. Why does it stop? Is it in a halting state?</li>
+                      <li>Put rule 3 back, but change its next state from S2 to S1. Predict what happens, then run it. Will it ever halt?</li>
+                      <li>Choose <i>Blank machine</i> and build a machine that inverts a binary number (every 0 becomes 1 and every 1 becomes 0), then halts. Try drawing it on the diagram with <b>Add state</b> and <b>Add arrow</b>.</li>
+                      <li>Build a machine that takes away 1 from a unary number. Hint: go to the right-hand end, then step back and erase a 1.</li>
+                    </ol>
+                  </details>
+                </div>
+              </div>
+            </section>
+
+            <!-- ================= REVISION AND EXAM PRACTICE ================= -->
+            <section class="tm-revision">
+
+              <div class="tt-surface">
+                <h2 class="tm-card-title">Revision notes</h2>
+
+                <h3>What is a Turing machine?</h3>
+                <p>A Turing machine is a simple, imaginary machine described by Alan Turing in 1936. It is a <b>model of computation</b>: a way of describing exactly what it means to compute something.</p>
+
+                <h3>The three components</h3>
+                <ol>
+                  <li><b>An infinitely long tape</b> made up of individual cells. Each cell holds one symbol, usually <b>1</b>, <b>0</b> or <b>B</b> (blank).</li>
+                  <li><b>A read/write head</b> that points at one cell at a time.</li>
+                  <li><b>A controller</b> (a finite state machine) that tells the read/write head what to do.</li>
+                </ol>
+
+                <h3>How it operates</h3>
+                <p>At the start, the tape holds a sequence of symbols called the <b>input</b>. The machine then works through a sequence of steps called <b>transitions</b>. For each (state, symbol read) pair, the controller decides what to write, which way to move and the next state. Each transition involves:</p>
+                <ul>
+                  <li><b>Reading</b> the symbol under the head</li>
+                  <li><b>Writing</b> a symbol into that cell (it may be the same symbol)</li>
+                  <li><b>Moving</b> the head one cell left (L) or right (R)</li>
+                  <li><b>Updating</b> the state</li>
+                </ul>
+                <p>The <b>output</b> is the sequence of symbols left on the tape if and when the machine halts.</p>
+
+                <h3>States</h3>
+                <ul>
+                  <li>At any time, the machine is in one state. States are usually named S followed by a number, for example S2.</li>
+                  <li><b>S0</b> is normally the <b>initial (start) state</b>, the state the machine is in before it starts.</li>
+                  <li>A <b>double circle</b> shows the <b>final or halting state</b>. When the machine reaches it, it stops.</li>
+                </ul>
+
+                <h3>Showing transitions</h3>
+                <p>A transition can be shown in a <b>state transition table</b> or a <b>state transition diagram</b>. Both of these say the same thing:</p>
+                <table class="rt">
+                  <tr><th>Current state</th><th>Read</th><th>Write</th><th>Move</th><th>Next state</th></tr>
+                  <tr><td>S1</td><td>1</td><td>0</td><td>Right</td><td>S1</td></tr>
+                </table>
+                <p>On a diagram this is an arrow from S1 back to S1, labelled <code>(1, 0, R)</code>. In words: <i>when in state S1 <u>and</u> the symbol being read is 1, write 0, move right and stay in state S1.</i></p>
+
+                <h3>Why Turing machines matter</h3>
+                <ul>
+                  <li>Turing machines <b>define computability</b>: a task is computable if a Turing machine can carry it out.</li>
+                  <li>Even though it is so simple, a Turing machine can compute anything that it is possible to compute. Any computer program could, in principle, be run on one.</li>
+                  <li>Some machines never halt. There is no general method to look at any machine and input and decide whether it will eventually halt. This is called the <b>halting problem</b>.</li>
+                </ul>
+              </div>
+
+              <div class="tt-surface">
+                <h2 class="tm-card-title">Exam-style questions</h2>
+
+                <div class="q">
+                  <div class="qtext"><b>1.</b> Name and describe the three components of a Turing machine. <span class="marks">[3 marks]</span></div>
+                  <details><summary>Show answer</summary><div>An infinitely long <b>tape</b> made of cells, each holding one symbol (such as 0, 1 or B).<br>A <b>read/write head</b> that points at one cell and can read and write it.<br>A <b>controller</b> (finite state machine) that decides what the head does, based on the current state and the symbol read.</div></details>
+                </div>
+
+                <div class="q">
+                  <div class="qtext"><b>2.</b> Each transition of a Turing machine involves four actions. List them in order. <span class="marks">[2 marks]</span></div>
+                  <details><summary>Show answer</summary><div>Read the symbol under the head, write a symbol, move the head (left or right), update the state.</div></details>
+                </div>
+
+                <div class="q">
+                  <div class="qtext"><b>3.</b> A state transition diagram has an arrow from S1 back to S1 labelled <code>(1, 0, R)</code>. Explain what this transition does. <span class="marks">[2 marks]</span></div>
+                  <details><summary>Show answer</summary><div>When the machine is in state S1 <b>and</b> the symbol being read is 1, it writes a 0, moves the head one cell to the right and stays in state S1.</div></details>
+                </div>
+
+                <div class="q">
+                  <div class="qtext"><b>4.</b> A diagram has an arrow from S1 to S2 labelled <code>(0, 1, R)</code>. Write this transition as a row of a state transition table. <span class="marks">[2 marks]</span></div>
+                  <details><summary>Show answer</summary><div>
+                    <table class="rt"><tr><th>Current state</th><th>Read</th><th>Write</th><th>Move</th><th>Next state</th></tr><tr><td>S1</td><td>0</td><td>1</td><td>Right</td><td>S2</td></tr></table>
+                  </div></details>
+                </div>
+
+                <div class="q">
+                  <div class="qtext"><b>5.</b> On a state transition diagram, how can you tell (i) the initial state and (ii) the halting state? <span class="marks">[2 marks]</span></div>
+                  <details><summary>Show answer</summary><div>(i) The initial state is normally S0 (often with an arrow pointing into it).<br>(ii) The halting state is drawn as a double circle.</div></details>
+                </div>
+
+                <div class="q">
+                  <div class="qtext"><b>6.</b> <span class="tt-pill sim-tag">Check in the simulator</span> A Turing machine has these rules: <code>S0 &rarr; S1 (B, B, R)</code>, <code>S1 &rarr; S1 (1, 1, R)</code> and <code>S1 &rarr; S2 (B, 1, R)</code>, where S2 is the halting state. It starts in S0 with the head on the second cell of the tape <span class="mini-tape">BB111BBB</span>.<br>(i) What output does the machine generate? Work it out on paper first. <span class="marks">[2 marks]</span></div>
+                  <div class="check-row">
+                    <input type="text" id="q6-input" aria-label="Your answer for question 6 (i)" placeholder="e.g. BB0000BB" autocomplete="off">
+                    <button type="button" id="q6-check">Check</button>
+                    <span class="feedback" id="q6-feedback" aria-live="polite"></span>
+                  </div>
+                  <div class="qtext" style="margin-top:8px">(ii) What does the machine do? <span class="marks">[1 mark]</span></div>
+                  <details><summary>Show answer</summary><div>(i) BB1111BB<br>(ii) It increments (adds 1 to) a unary number. Three 1s (the number 3) become four 1s (the number 4).</div></details>
+                </div>
+
+                <div class="q">
+                  <div class="qtext"><b>7.</b> <span class="tt-pill sim-tag">Use the simulator</span> In question 6, the machine stops when it reaches S2. Suppose rule 3 is changed to <code>S1 &rarr; S1 (B, 1, R)</code>. Explain what happens now. <span class="marks">[2 marks]</span></div>
+                  <details><summary>Show answer</summary><div>The machine never reaches the halting state. Each time it reads a blank, it writes a 1, moves right and stays in S1, and the next cell is always another blank. It writes 1s forever and never halts, so it produces no output.</div></details>
+                </div>
+
+                <div class="q">
+                  <div class="qtext"><b>8.</b> <span class="tt-pill sim-tag">Build it in the simulator</span> Design a Turing machine that inverts a binary number (changes every 0 to 1 and every 1 to 0) and then halts. The head starts on the left-most digit and the number is followed by a blank. Give your answer as a state transition table. <span class="marks">[4 marks]</span></div>
+                  <details><summary>Show answer</summary><div>
+                    One possible answer (S1 is the halting state):
+                    <table class="rt">
+                      <tr><th>Current state</th><th>Read</th><th>Write</th><th>Move</th><th>Next state</th></tr>
+                      <tr><td>S0</td><td>0</td><td>1</td><td>Right</td><td>S0</td></tr>
+                      <tr><td>S0</td><td>1</td><td>0</td><td>Right</td><td>S0</td></tr>
+                      <tr><td>S0</td><td>B</td><td>B</td><td>Right</td><td>S1</td></tr>
+                    </table>
+                    Test it with the blank machine: type the rules in, put <code>1011</code> on the tape and start the head on cell 0. The tape should end up as <code>0100BB</code>: the inverted number, followed by blanks.
+                  </div></details>
+                </div>
+
+                <div class="q">
+                  <div class="qtext"><b>9.</b> Explain the significance of Turing machines in computer science. <span class="marks">[3 marks]</span></div>
+                  <details><summary>Show answer</summary><div>A Turing machine is a model of computation, and it defines what is computable: a task is computable if a Turing machine can carry it out. Although it is very simple, a Turing machine can compute anything that is possible to compute, so it can be used to reason about what any computer can and cannot do.</div></details>
+                </div>
+              </div>
+
+            </section>
+          </main>
+
+          <footer class="mt-8 pt-4">
+            <div class="tt-title-block">
+              <div class="cell"><span class="k">Project</span><span class="v">Practical Teacher Toolkit</span></div>
+              <div class="cell"><span class="k">Sheet</span><span class="v muted">Turing Machine</span></div>
+              <div class="cell"><span class="k">Rev</span><span class="v muted">2026.12</span></div>
+              <div class="cell"><span class="k">Level</span><span class="v muted">LC Computer Science</span></div>
+            </div>
+          </footer>
+        </div>
+      </div>
+    </div>
+    <div
+      data-cookie-banner
+      class="hidden fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200 bg-white px-4 py-4 shadow-[0_-4px_20px_rgba(15,23,42,0.08)]"
+      role="dialog"
+      aria-labelledby="cookie-banner-title"
+      aria-describedby="cookie-banner-desc"
+    >
+      <div class="max-w-6xl mx-auto flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex-1">
+          <h2 id="cookie-banner-title" class="text-sm font-semibold text-dark">Cookies & local storage</h2>
+          <p id="cookie-banner-desc" class="text-sm text-slate-600 mt-0.5">
+            This site uses local storage to save your preferences. No tracking cookies are used.
+            <a href="https://github.com/JFinnTeacher/Teacher-Toolkit" class="text-primary underline hover:no-underline">Learn more</a>.
+          </p>
+        </div>
+        <button type="button" data-cookie-accept class="shrink-0 rounded-full bg-primary px-6 py-2 text-sm font-semibold text-white shadow-glow hover:opacity-90">Accept</button>
+      </div>
+    </div>
+    <script src="../../assets/js/site.js"></script>
+    <script src="../../assets/js/turingMachine.js"></script>
+  </body>
+</html>

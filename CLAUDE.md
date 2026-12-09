@@ -27,6 +27,7 @@ assets/
     studentList.js
     feedbackGenerator.js
     vonNeumann.js       # Simulator script for the Von Neumann content page
+    turingMachine.js    # Simulator script for the Turing machine content page
 tools/                  # One HTML file per tool
 content/
   engineering/
@@ -71,8 +72,12 @@ group; no filter buttons or JS to update.
   16-cell memory, sample programs) plus revision notes and exam-style questions. Script in
   `assets/js/vonNeumann.js`; page-specific CSS in a `<style>` block scoped under `.vn`,
   using only `base.css` tokens so light/dark both work
+- **Turing Machine Simulator** (`turing-machine.html`, topic Computer Systems) — tape +
+  read/write head, state transition diagram builder and table (kept in sync), step through
+  read/write/move/update, plus revision notes and exam-style questions. Script in
+  `assets/js/turingMachine.js`; page CSS scoped under `.tm` (same pattern as `.vn`)
 - **Searches & Ordering in Python** (`searches-ordering-python.html`, topic Algorithms)
-  — placeholder page, intro only; its CS index and homepage rows carry an "In development" pill. Remove that
+  — placeholder page, intro only; its CS index row carries an "In development" pill. Remove that
   pill once real content is added
 
 ### Adding a user-supplied interactive page
