@@ -1,4 +1,50 @@
 <!doctype html>
+<!--
+  ======================================================================
+  SIMULATOR VERSION RECORD
+  Read this before adding or updating this simulator on Practical Teacher.
+  ======================================================================
+  Simulator:     Von Neumann Architecture Simulator
+  Course:        LC Computer Science
+  Version:       1.0
+  Last updated:  9 December 2026
+  Source:        github.com/JFinnTeacher/Simulators  (computer-science/von-neumann-architecture.html)
+  Site page:     content/computer-science/von-neumann-architecture.html (script in assets/js/vonNeumann.js)
+  Copyright:     (c) 2026 Jim Finn, MIT Licence
+
+  HOW TO HANDLE THIS FILE ON PRACTICAL TEACHER (Teacher-Toolkit repo)
+  - Keep this comment block at the top of the site page. Update it there
+    whenever the page changes, so the site and this source agree.
+  - The source footer ("(c) 2026 Jim Finn . MIT Licence . Version ...") is
+    replaced by the site's .tt-title-block. Put the version and date in its
+    "Rev" cell, for example: Rev 1.0 . 9 Dec 2026.
+  - When a new version of this file arrives in _briefs/assets/, compare its
+    Version with the Version in the site page's comment. Apply every change
+    listed in the history since the site's version, then copy the Version,
+    Last updated and history lines into the site page's comment.
+  - Restyling into the site shell (nav, sheet frame, tokens, moving the JS to
+    assets/js/) does not change the version number.
+  - Fixes or features in the simulator itself are made in the Simulators repo
+    first, given a new version there, then transferred. This keeps one
+    version history for both.
+  - Version numbers: minor (1.0 -> 1.1) for fixes, wording and small
+    additions; major (1.x -> 2.0) for a redesign or a big new feature.
+  - Site page brought up to 1.0 on 9 Dec 2026 (all 1.0 changes applied).
+
+  VERSION HISTORY (newest first; add a line at the top for every update)
+  1.0   9 Dec 2026  First numbered version. Changes since the first release
+                    (4 Dec 2026):
+                    - Reset keeps the student's memory edits; new Reload
+                      example button puts the example back (asks first).
+                    - Brought in line with DESIGN.md (layout, side panel,
+                      wording, exam-question checks).
+                    - Text contrast raised: active orange text #b93e0b,
+                      correct/answer green darkened; remaining contrast
+                      failures fixed.
+                    - Version footer added.
+  (none) 4 Dec 2026  First release.
+  ======================================================================
+-->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -196,6 +242,7 @@
       }
       .vn .prog-desc { font-size: 0.85rem; color: var(--tt-color-ink-muted); margin: 6px 0 10px; }
       .vn .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .vn .buttons .wide { grid-column: 1 / -1; }
       .vn button {
         font-family: var(--tt-font-mono); font-size: 0.82rem; font-weight: 600; padding: 7px 10px;
         border-radius: var(--tt-radius-md); border: 1px solid var(--tt-color-border-strong);
@@ -232,7 +279,7 @@
 
       .vn .explain { font-size: 0.97rem; min-height: 4.5em; }
       .vn .explain.error { color: var(--tt-color-primary); }
-      .vn .explain.wait { color: var(--vn-ok); }
+      .vn .explain.wait, .vn .explain.done { color: var(--vn-ok); }
 
       .vn .log { max-height: 220px; overflow-y: auto; font-size: 0.83rem; margin: 0; padding-left: 0; list-style: none; }
       .vn .log li { padding: 1px 0; }
@@ -256,6 +303,14 @@
       .vn table.isa th { background: var(--tt-color-muted); font-family: var(--tt-font-mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; }
       .vn table.isa td:first-child { font-family: var(--tt-font-mono); white-space: nowrap; }
       .vn .hint { font-size: 0.82rem; color: var(--tt-color-ink-muted); margin-top: 10px; }
+      .vn .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+      .vn .card-head .vn-card-title { margin: 0; }
+      .vn .locked-note { font-size: 0.85rem; color: var(--tt-color-primary); display: none; }
+      .vn .locked .locked-note { display: inline; }
+      .vn .msgs { margin: 8px 0 0; padding: 0; list-style: none; font-size: 0.88rem; }
+      .vn .msgs li { padding: 4px 8px; border-radius: 4px; margin-top: 4px; border-left: 3px solid; }
+      .vn .msgs li.err { background: rgb(var(--tt-primary-rgb) / 0.12); color: var(--tt-color-primary); border-color: var(--tt-color-primary); }
+      .vn .msgs li.warn { background: var(--tt-color-muted); color: var(--tt-color-ink-muted); border-color: var(--tt-color-border-strong); }
 
       /* ---------- Revision and exam practice ---------- */
       .vn-revision { display: grid; grid-template-columns: 1fr; gap: 20px; align-items: start; }
@@ -334,7 +389,11 @@
             <section class="vn-layout" aria-label="Simulator">
 
               <!-- Diagram -->
-              <div class="tt-surface vn-diagram">
+              <div class="tt-surface vn-diagram" id="diagram-card">
+                <div class="card-head">
+                  <h2 class="vn-card-title">Computer system</h2>
+                  <span class="locked-note">The program has started. Press <b>Reset</b> to change memory.</span>
+                </div>
                 <div class="stage" id="stage">
 
                   <div class="io-col">
@@ -416,7 +475,8 @@
 
                   <div class="token" id="token" aria-hidden="true"></div>
                 </div>
-                <p class="hint">Click a memory cell to change it. Type an instruction (for example <code>LDA 10</code> or <code>OUT</code>) or a number.</p>
+                <p class="hint" id="mem-hint"></p>
+                <ul class="msgs" id="mem-msgs" aria-live="polite"></ul>
               </div>
 
               <!-- Side panel -->
@@ -432,11 +492,13 @@
                     <button id="btn-instr" type="button">Step instruction</button>
                     <button id="btn-run" type="button">Run</button>
                     <button id="btn-reset" type="button">Reset</button>
+                    <button id="btn-reload" type="button" class="wide">Reload example</button>
                   </div>
                   <div class="speed">
                     <label class="ctl" for="speed">Speed</label>
                     <input type="range" id="speed" min="1" max="5" value="3">
                   </div>
+                  <p class="hint"><b>Step</b> shows one part of the fetch-decode-execute cycle. <b>Step instruction</b> carries out a whole instruction. <b>Reset</b> starts the program again and keeps your changes to memory. <b>Reload example</b> puts memory back to how the example started.</p>
                 </div>
 
                 <div class="tt-surface vn-card">
@@ -626,7 +688,7 @@
             <div class="tt-title-block">
               <div class="cell"><span class="k">Project</span><span class="v">Practical Teacher Toolkit</span></div>
               <div class="cell"><span class="k">Sheet</span><span class="v muted">Von Neumann Architecture</span></div>
-              <div class="cell"><span class="k">Rev</span><span class="v muted">2026.12</span></div>
+              <div class="cell"><span class="k">Rev</span><span class="v muted">1.0 &middot; 9 Dec 2026</span></div>
               <div class="cell"><span class="k">Level</span><span class="v muted">LC Computer Science</span></div>
             </div>
           </footer>

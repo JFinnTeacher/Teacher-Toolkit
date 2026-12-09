@@ -52,10 +52,12 @@ document.getElementById("q1-check").addEventListener("click", () => {
 
   const MEM_SIZE = 16;
   const SPEEDS = [1700, 1150, 750, 420, 180];
+  const STEP_LIMIT = 200;   // pause Run after this many instructions
   const WITH_ADDR = ["LDA", "ADD", "SUB", "STA", "BRA", "BRZ", "BRP"];
   const NO_ADDR = ["INP", "OUT", "HLT"];
 
   const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const val = x => (typeof x === "function" ? x() : x);
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -64,6 +66,8 @@ document.getElementById("q1-check").addEventListener("click", () => {
   // A memory cell is either an instruction {ins: "LDA", addr: 10} or data {num: 7}
   let mem, reg, prevReg, queue, halted, running, busy, waiting, resumeMode;
   let inputQueue, outputs, cycle, cuText, aluText, errorMsg, pending;
+  let setupMem, edited;   // memory as set up before running (with the student's edits)
+  let started, limitAt, cellError;
 
   const stage = $("stage");
   const token = $("token");
@@ -84,6 +88,16 @@ document.getElementById("q1-check").addEventListener("click", () => {
       return a < MEM_SIZE ? { ins: m[1], addr: a } : null;
     }
     return null;
+  }
+
+  function cellProblem(text) {
+    const t = text.trim().toUpperCase().replace(/\s+/g, " ");
+    const word = t.split(" ")[0];
+    if (/^-?\d+$/.test(t)) return "numbers must be whole numbers from -999 to 999";
+    if (/^[A-Z]{3} \d+$/.test(t) && WITH_ADDR.includes(word)) return `memory only has addresses 0 to ${MEM_SIZE - 1}`;
+    if (WITH_ADDR.includes(t)) return `${t} needs an address after it, such as <code>${t} 10</code>`;
+    if (NO_ADDR.includes(word)) return `${word} does not take an address. Type just <code>${word}</code>`;
+    return "it is not an instruction or a number. Use an instruction from the <b>Instruction set</b>, such as <code>LDA 10</code>, or a whole number from -999 to 999";
   }
 
   const show = c => (c.ins ? (c.addr === null ? c.ins : `${c.ins} ${c.addr}`) : String(c.num));
@@ -274,7 +288,11 @@ document.getElementById("q1-check").addEventListener("click", () => {
           hl: ["cu"],
           act() { halted = true; cuText = "Stopped"; },
           move: null,
-          text: "<b>HLT:</b> the program stops. Press <b>Reset</b> to run it again."
+          kind: "done",
+          after() { log("", `Program stopped. Output: ${outputs.length ? outputs.join(", ") : "none"}`, "end"); },
+          text: () => `<b>HLT:</b> the program stops after ${cycle} instruction${cycle === 1 ? "" : "s"}. ` +
+            (outputs.length ? `The output device shows <b>${outputs.join(", ")}</b>. ` : "Nothing was sent to the output device. ") +
+            "Press <b>Reset</b> to run it again, or <b>Reload example</b> to go back to the original program."
         }];
     }
     return [];
@@ -293,14 +311,26 @@ document.getElementById("q1-check").addEventListener("click", () => {
       input.addEventListener("change", () => {
         const c = parseCell(input.value);
         if (c === null) {
+          cellError = `Address ${i}: <code>${esc(input.value.trim())}</code> was not saved because ${cellProblem(input.value)}.`;
           input.classList.add("bad");
           setTimeout(() => input.classList.remove("bad"), 900);
         } else {
           mem[i] = c;
+          setupMem[i] = { ...c };
+          edited = true;
+          cellError = null;
         }
         renderMemory(true);
+        renderMsgs();
       });
-      input.addEventListener("keydown", e => { if (e.key === "Enter") input.blur(); });
+      input.addEventListener("keydown", e => {
+        // Enter saves and moves to the next cell; up and down arrows move a row.
+        const go = { Enter: 1, ArrowDown: 8, ArrowUp: -8 }[e.key];
+        if (!go) return;
+        e.preventDefault();
+        const next = $("cell-" + (i + go));
+        if (next) next.querySelector("input").focus(); else input.blur();
+      });
       grid.appendChild(cell);
     }
   }
@@ -339,6 +369,15 @@ document.getElementById("q1-check").addEventListener("click", () => {
     prevReg = { ...reg };
   }
 
+  function renderMsgs() {
+    const msgs = [];
+    if (cellError) msgs.push(`<li class="err">${cellError}</li>`);
+    const ins = setupMem.filter(c => c.ins);
+    if (!ins.length) msgs.push(`<li class="warn">Memory has no instructions yet. Click address 0 and type the first instruction of your program.</li>`);
+    else if (!ins.some(c => c.ins === "HLT")) msgs.push(`<li class="warn">There is no <code>HLT</code> instruction. Without one, the CPU will carry on past the end of your program.</li>`);
+    $("mem-msgs").innerHTML = msgs.join("");
+  }
+
   function renderUnits() {
     $("cu-text").textContent = cuText;
     $("alu-text").textContent = aluText;
@@ -366,7 +405,11 @@ document.getElementById("q1-check").addEventListener("click", () => {
     $("btn-run").disabled = halted || (busy && !running);
     $("btn-run").textContent = running ? "Pause" : "Run";
     programSel.disabled = running;
-    document.querySelectorAll("#mem-grid input").forEach(i => { i.disabled = locked; });
+    document.querySelectorAll("#mem-grid input").forEach(i => { i.disabled = locked || started; });
+    $("diagram-card").classList.toggle("locked", started);
+    $("mem-hint").innerHTML = started
+      ? "The program has started, so only the CPU can change memory now. Press <b>Reset</b> to change memory."
+      : "Click a memory cell to change it. Type an instruction (for example <code>LDA 10</code> or <code>OUT</code>) or a number, then press Enter to move to the next cell.";
   }
 
   function highlight(ids) {
@@ -388,8 +431,10 @@ document.getElementById("q1-check").addEventListener("click", () => {
     const li = document.createElement("li");
     if (cls) li.className = cls;
     li.innerHTML = phase ? `<span class="ph">${phase}</span>${text}` : text;
-    $("log").appendChild(li);
-    $("log").scrollTop = $("log").scrollHeight;
+    const ol = $("log");
+    ol.appendChild(li);
+    while (ol.children.length > 600) ol.removeChild(ol.firstChild);
+    ol.scrollTop = ol.scrollHeight;
   }
 
   // ---------------- Animation ----------------
@@ -421,6 +466,7 @@ document.getElementById("q1-check").addEventListener("click", () => {
   // ---------------- Execution ----------------
   async function step() {
     if (busy || halted) return false;
+    if (!started) { started = true; cellError = null; renderMsgs(); updateButtons(); }
     if (!queue.length) {
       queue = fetchSteps();
       cycle++;
@@ -455,7 +501,7 @@ document.getElementById("q1-check").addEventListener("click", () => {
     setPhase(s.phase);
     highlight(val(s.hl));
     renderUnits();
-    explain(val(s.text));
+    explain(val(s.text), s.kind);
     log(s.phase, val(s.short));
 
     busy = true;
@@ -475,6 +521,12 @@ document.getElementById("q1-check").addEventListener("click", () => {
     while (running) {
       const ok = await step();
       if (!ok) { if (waiting) resumeMode = "run"; break; }
+      if (!queue.length && cycle >= limitAt) {
+        limitAt += STEP_LIMIT;
+        explain(`The CPU has carried out ${cycle} instructions and the program still hasn't stopped. It might be in a loop that never ends. ` +
+          "Press <b>Run</b> to let it carry on, or <b>Reset</b> to start again.", "error");
+        break;
+      }
       await sleep(pauseMs() * 0.5);
     }
     running = false;
@@ -511,16 +563,26 @@ document.getElementById("q1-check").addEventListener("click", () => {
     }
   }
 
+  function reload() {
+    // Put memory back to the example exactly as it was loaded.
+    const p = PROGRAMS[programSel.value];
+    setupMem = Array.from({ length: MEM_SIZE }, (_, i) => (p.mem[i] ? parseCell(p.mem[i]) : { num: 0 }));
+    edited = false;
+    reset();
+  }
+
   function reset() {
+    // Go back to the start of the run, keeping the student's edits to memory.
     running = false;
     token.getAnimations().forEach(a => a.cancel());
     token.style.display = "none";
     const p = PROGRAMS[programSel.value];
-    mem = Array.from({ length: MEM_SIZE }, (_, i) => (p.mem[i] ? parseCell(p.mem[i]) : { num: 0 }));
+    mem = setupMem.map(c => ({ ...c }));
     reg = { PC: 0, CIR: "", ACC: 0 };
     prevReg = null;
     queue = [];
     halted = false; busy = false; waiting = false; resumeMode = null;
+    started = false; limitAt = STEP_LIMIT; cellError = null;
     inputQueue = []; outputs = []; cycle = 0;
     cuText = "Ready"; aluText = "Idle"; errorMsg = "";
     $("prog-desc").textContent = p.desc;
@@ -529,6 +591,7 @@ document.getElementById("q1-check").addEventListener("click", () => {
     highlight([]);
     explain("Press <b>Step</b> to go one step at a time, or <b>Run</b> to run the whole program.");
     renderMemory(true);
+    renderMsgs();
     renderAll();
   }
 
@@ -539,14 +602,18 @@ document.getElementById("q1-check").addEventListener("click", () => {
     opt.textContent = p.name;
     programSel.appendChild(opt);
   }
-  programSel.addEventListener("change", reset);
+  programSel.addEventListener("change", reload);
   $("btn-step").addEventListener("click", () => { resumeMode = null; step(); });
   $("btn-instr").addEventListener("click", stepInstruction);
   $("btn-run").addEventListener("click", run);
   $("btn-reset").addEventListener("click", reset);
+  $("btn-reload").addEventListener("click", () => {
+    if (edited && !confirm("Reload the example? Your changes to memory will be lost.")) return;
+    reload();
+  });
   $("in-btn").addEventListener("click", submitInput);
   $("in-val").addEventListener("keydown", e => { if (e.key === "Enter") submitInput(); });
 
   buildMemory();
-  reset();
+  reload();
 })();
