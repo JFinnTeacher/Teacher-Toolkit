@@ -1,4 +1,52 @@
 <!doctype html>
+<!--
+  ======================================================================
+  SIMULATOR VERSION RECORD
+  Read this before adding or updating this simulator on Practical Teacher.
+  ======================================================================
+  Simulator:     Turing Machine Simulator
+  Course:        LC Computer Science
+  Version:       1.0
+  Last updated:  9 December 2026
+  Source:        github.com/JFinnTeacher/Simulators  (computer-science/turing-machine.html)
+  Site page:     content/computer-science/turing-machine.html (script in assets/js/turingMachine.js)
+  Copyright:     (c) 2026 Jim Finn, MIT Licence
+
+  HOW TO HANDLE THIS FILE ON PRACTICAL TEACHER (Teacher-Toolkit repo)
+  - Keep this comment block at the top of the site page. Update it there
+    whenever the page changes, so the site and this source agree.
+  - The source footer ("(c) 2026 Jim Finn . MIT Licence . Version ...") is
+    replaced by the site's .tt-title-block. Put the version and date in its
+    "Rev" cell, for example: Rev 1.0 . 9 Dec 2026.
+  - When a new version of this file arrives in _briefs/assets/, compare its
+    Version with the Version in the site page's comment. Apply every change
+    listed in the history since the site's version, then copy the Version,
+    Last updated and history lines into the site page's comment.
+  - Restyling into the site shell (nav, sheet frame, tokens, moving the JS to
+    assets/js/) does not change the version number.
+  - Fixes or features in the simulator itself are made in the Simulators repo
+    first, given a new version there, then transferred. This keeps one
+    version history for both.
+  - Version numbers: minor (1.0 -> 1.1) for fixes, wording and small
+    additions; major (1.x -> 2.0) for a redesign or a big new feature.
+  - Site page brought up to 1.0 on 9 Dec 2026 (all 1.0 changes applied).
+
+  VERSION HISTORY (newest first; add a line at the top for every update)
+  1.0   9 Dec 2026  First numbered version. Changes since the first release:
+                    - Binary 0110 example machine, laid out like its textbook
+                      figure.
+                    - Graphical state diagram builder (move, add state, add
+                      arrow), kept in step with the transition table.
+                    - Reset keeps the student's rule and tape edits; new
+                      Reload example button (asks first).
+                    - Brought in line with DESIGN.md.
+                    - Text contrast raised and remaining contrast failures
+                      fixed.
+                    - Tape summary hint moved under the summary.
+                    - Version footer added.
+  (none) 9 Dec 2026  First release.
+  ======================================================================
+-->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -264,6 +312,7 @@
       .tm .prog-desc { font-size: 0.85rem; color: var(--tt-color-ink-muted); margin: 6px 0 10px; }
       .tm #example { width: 100%; margin-top: 4px; padding: 6px 2rem 6px 8px; border-radius: var(--tt-radius-md); }
       .tm .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .tm .buttons .wide { grid-column: 1 / -1; }
       .tm .speed { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
       .tm .speed input { flex: 1; accent-color: var(--tt-color-primary); }
 
@@ -472,13 +521,14 @@
                     <button type="button" id="btn-add-rule">+ Add rule</button>
                   </div>
                   <ul class="msgs" id="table-msgs" aria-live="polite"></ul>
+                  <p class="hint">Each row is one rule: when the machine is in the <b>current state</b> and the head <b>reads</b> this symbol, it writes, moves the head and changes to the <b>next state</b>. Type a state name or choose one from the list. Problems with the rules are shown above in red, and things to check in amber.</p>
                 </div>
 
                 <!-- Summary -->
                 <div class="tt-surface tm-card">
                   <h2 class="tm-card-title">Tape summary</h2>
-                  <p class="hint" style="margin:0 0 10px">The tape after each transition. The &#9650; shows where the head is.</p>
                   <div class="summary" id="summary"></div>
+                  <p class="hint">The tape after each transition. The &#9650; shows where the head is.</p>
                 </div>
               </div>
 
@@ -495,12 +545,13 @@
                     <button id="btn-trans" type="button">Step transition</button>
                     <button id="btn-run" type="button">Run</button>
                     <button id="btn-reset" type="button">Reset</button>
+                    <button id="btn-reload" type="button" class="wide">Reload example</button>
                   </div>
                   <div class="speed">
                     <label class="ctl" for="speed">Speed</label>
                     <input type="range" id="speed" min="1" max="5" value="3">
                   </div>
-                  <p class="hint"><b>Step</b> shows one part of a transition (Read, Write, Move or Update). <b>Step transition</b> does a whole transition.</p>
+                  <p class="hint"><b>Step</b> shows one part of a transition (Read, Write, Move or Update). <b>Step transition</b> does a whole transition. <b>Reset</b> starts again and keeps your tape and rules. <b>Reload example</b> puts the machine back to how the example started.</p>
                 </div>
 
                 <div class="tt-surface tm-card">
@@ -581,6 +632,14 @@
                   <tr><td>S1</td><td>1</td><td>0</td><td>Right</td><td>S1</td></tr>
                 </table>
                 <p>On a diagram this is an arrow from S1 back to S1, labelled <code>(1, 0, R)</code>. In words: <i>when in state S1 <u>and</u> the symbol being read is 1, write 0, move right and stay in state S1.</i></p>
+
+                <h3>In this simulator</h3>
+                <ul>
+                  <li>The <b>tape</b> card shows the tape and the read/write head. The current state is shown beside it.</li>
+                  <li>The <b>controller</b> is the set of rules. You can see the same rules as a <b>state transition table</b> and as a <b>state transition diagram</b>.</li>
+                  <li><b>Step</b> goes through the four actions of a transition one at a time: Read, Write, Move, Update.</li>
+                  <li>The <b>tape summary</b> works like a trace table: it shows the tape, the head and the state after every transition.</li>
+                </ul>
 
                 <h3>Why Turing machines matter</h3>
                 <ul>
@@ -663,7 +722,7 @@
             <div class="tt-title-block">
               <div class="cell"><span class="k">Project</span><span class="v">Practical Teacher Toolkit</span></div>
               <div class="cell"><span class="k">Sheet</span><span class="v muted">Turing Machine</span></div>
-              <div class="cell"><span class="k">Rev</span><span class="v muted">2026.12</span></div>
+              <div class="cell"><span class="k">Rev</span><span class="v muted">1.0 &middot; 9 Dec 2026</span></div>
               <div class="cell"><span class="k">Level</span><span class="v muted">LC Computer Science</span></div>
             </div>
           </footer>

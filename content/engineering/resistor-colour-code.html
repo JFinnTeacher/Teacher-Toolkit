@@ -1,0 +1,715 @@
+<!doctype html>
+<!--
+  ======================================================================
+  SIMULATOR VERSION RECORD
+  Read this before adding or updating this simulator on Practical Teacher.
+  ======================================================================
+  Simulator:     Resistor Colour Code Simulator
+  Course:        JC Engineering
+  Version:       1.0
+  Last updated:  9 December 2026
+  Source:        github.com/JFinnTeacher/Simulators  (engineering/resistor-colour-code.html)
+  Site page:     content/engineering/resistor-colour-code.html (NEW page: not on the site yet)
+  Copyright:     (c) 2026 Jim Finn, MIT Licence
+
+  HOW TO HANDLE THIS FILE ON PRACTICAL TEACHER (Teacher-Toolkit repo)
+  - Keep this comment block at the top of the site page. Update it there
+    whenever the page changes, so the site and this source agree.
+  - The source footer ("(c) 2026 Jim Finn . MIT Licence . Version ...") is
+    replaced by the site's .tt-title-block. Put the version and date in its
+    "Rev" cell, for example: Rev 1.0 . 9 Dec 2026.
+  - When a new version of this file arrives in _briefs/assets/, compare its
+    Version with the Version in the site page's comment. Apply every change
+    listed in the history since the site's version, then copy the Version,
+    Last updated and history lines into the site page's comment.
+  - Restyling into the site shell (nav, sheet frame, tokens, moving the JS to
+    assets/js/) does not change the version number.
+  - Fixes or features in the simulator itself are made in the Simulators repo
+    first, given a new version there, then transferred. This keeps one
+    version history for both.
+  - Version numbers: minor (1.0 -> 1.1) for fixes, wording and small
+    additions; major (1.x -> 2.0) for a redesign or a big new feature.
+  - Site page added at 1.0 on 9 Dec 2026, listed on the Engineering index
+    (topic Electronics) and featured in the homepage Engineering group.
+
+  VERSION HISTORY (newest first; add a line at the top for every update)
+  1.0   9 Dec 2026  First release. Reads 4-band and 5-band resistors in both
+                    directions (colours -> value, value -> colours), one band
+                    per Step, with the colour code table, tolerance range,
+                    preferred values (E12/E24/E96), "hide the answer" for
+                    predicting, and a toggle to show the multiplier band as a
+                    multiplier (red = x100) or a number of zeros (red = 2).
+                    Revision notes and 10 exam-style questions (2 auto-marked).
+                    Version footer added.
+  ======================================================================
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Resistor Colour Code Simulator • The Practical Teacher Toolkit</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com?plugins=typography,forms"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              primary: "rgb(var(--tt-primary-rgb) / <alpha-value>)",
+              accent: "rgb(var(--tt-primary-rgb) / <alpha-value>)",
+              dark: "rgb(var(--tt-ink-rgb) / <alpha-value>)",
+              slate: {
+                50: "rgb(var(--tt-slate-50-rgb) / <alpha-value>)",
+                100: "rgb(var(--tt-slate-100-rgb) / <alpha-value>)",
+                200: "rgb(var(--tt-slate-200-rgb) / <alpha-value>)",
+                300: "rgb(var(--tt-slate-300-rgb) / <alpha-value>)",
+                400: "rgb(var(--tt-slate-400-rgb) / <alpha-value>)",
+                500: "rgb(var(--tt-slate-500-rgb) / <alpha-value>)",
+                600: "rgb(var(--tt-slate-600-rgb) / <alpha-value>)",
+                700: "rgb(var(--tt-slate-700-rgb) / <alpha-value>)",
+                800: "rgb(var(--tt-slate-800-rgb) / <alpha-value>)",
+                900: "rgb(var(--tt-slate-900-rgb) / <alpha-value>)",
+              },
+            },
+            fontFamily: {
+              mono: ["Cascadia Code", "Consolas", "SFMono-Regular", "Menlo", "monospace"],
+              serif: ["Cambria", "Iowan Old Style", "Georgia", "serif"],
+            },
+            borderRadius: {
+              full: "0.5rem",
+              "3xl": "0.75rem",
+              "2xl": "0.625rem",
+            },
+            boxShadow: {
+              glow: "0 1px 2px rgba(20, 45, 69, 0.12)",
+            },
+          },
+        },
+      };
+    </script>
+    <link rel="stylesheet" href="../../assets/css/base.css" />
+    <style>
+      /* ---------------------------------------------------------------
+         Resistor colour code simulator: page-specific styles, scoped to .rc.
+         UI colours come from base.css tokens so light/dark both work. The
+         band colours, resistor body and leads are drawn in real-world
+         colours because they show a physical component.
+      --------------------------------------------------------------- */
+      :root {
+        --rc-ok: #2f7d3f;
+        --rc-hl: rgb(var(--tt-primary-rgb) / 0.1);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root { --rc-ok: #7fd49a; --rc-hl: rgb(var(--tt-primary-rgb) / 0.16); }
+      }
+      [data-theme="dark"] { --rc-ok: #7fd49a; --rc-hl: rgb(var(--tt-primary-rgb) / 0.16); }
+      [data-theme="light"] { --rc-ok: #2f7d3f; --rc-hl: rgb(var(--tt-primary-rgb) / 0.1); }
+
+      .rc { color: var(--tt-color-ink); line-height: 1.45; }
+      .rc [hidden] { display: none !important; }
+
+      /* Layout: model + side panel side by side on wide screens */
+      .rc-layout { display: grid; grid-template-columns: 1fr; gap: 20px; align-items: start; }
+      .rc-main { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+      .rc-panel { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); }
+      @media (min-width: 1240px) {
+        .rc-layout { grid-template-columns: minmax(0, 1fr) 370px; }
+        .rc-panel { grid-template-columns: 1fr; }
+      }
+      .rc-two { display: grid; grid-template-columns: 1fr; gap: 20px; align-items: start; }
+      @media (min-width: 900px) { .rc-two { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); } }
+      .rc-card { padding: 14px 16px; }
+      .rc-card-title {
+        font-family: var(--tt-font-mono); font-size: 0.72rem; font-weight: 700;
+        letter-spacing: 0.1em; text-transform: uppercase; color: var(--tt-color-primary);
+        margin: 0 0 10px;
+      }
+      .rc .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+      .rc .card-head .rc-card-title { margin: 0; }
+      .rc .locked-note { font-size: 0.85rem; color: var(--tt-color-primary); display: none; }
+      .rc .locked .locked-note { display: inline; }
+      .rc .hint { font-size: 0.82rem; color: var(--tt-color-ink-muted); margin-top: 10px; }
+      .rc .msgs { margin: 8px 0 0; padding: 0; list-style: none; font-size: 0.88rem; }
+      .rc .msgs li { padding: 4px 8px; border-radius: 4px; margin-top: 4px; border-left: 3px solid; }
+      .rc .msgs li.err { background: rgb(var(--tt-primary-rgb) / 0.12); color: var(--tt-color-primary); border-color: var(--tt-color-primary); }
+      .rc .msgs li.warn { background: var(--tt-color-muted); color: var(--tt-color-ink-muted); border-color: var(--tt-color-border-strong); }
+
+      /* ---------- Resistor ---------- */
+      .rc .res-wrap { overflow-x: auto; }
+      #res-svg { display: block; width: 100%; min-width: 560px; max-width: 820px; margin: 0 auto; }
+      #res-svg .lbl-name { font: 700 15px var(--tt-font-sans); fill: var(--tt-color-ink); }
+      #res-svg .lbl-role { font: 13px var(--tt-font-sans); fill: var(--tt-color-ink-muted); }
+      #res-svg .q-mark { font: 700 20px var(--tt-font-mono); fill: #1d2733; } /* sits on the resistor body */
+      #res-svg .sel-mark { font: 16px var(--tt-font-sans); fill: var(--tt-color-ink); }
+      #res-svg .bhit { cursor: pointer; outline: none; }
+      #res-svg .bhit .hitbox { fill: transparent; stroke: none; }
+      #res-svg .bhit:hover .hitbox { fill: var(--rc-hl); }
+      #res-svg .bhit:focus-visible .hitbox { stroke: var(--tt-color-primary); stroke-width: 2; stroke-dasharray: 4 3; }
+      #res-svg.locked .bhit { cursor: default; }
+      #res-svg .hl { fill: none; stroke: var(--tt-color-primary); stroke-width: 4; }
+      #res-svg .hl-glow { fill: none; stroke: rgb(var(--tt-primary-rgb) / 0.35); stroke-width: 10; }
+      #res-svg .sel { fill: none; stroke: var(--tt-color-ink); stroke-width: 3; stroke-dasharray: 7 4; }
+      .rc .pulse { animation: rc-pulse 0.9s ease-out; }
+      @keyframes rc-pulse { from { stroke-width: 14; } to { stroke-width: 10; } }
+
+      .rc .readout {
+        text-align: center; margin: 6px 0 4px; padding: 8px 10px; border-radius: var(--tt-radius-md);
+        background: var(--tt-color-muted); border: 1px solid var(--tt-color-border);
+      }
+      .rc .readout.active { outline: 2px solid var(--tt-color-primary); outline-offset: 2px; background: var(--rc-hl); }
+      .rc .ro-label { font-family: var(--tt-font-mono); font-size: 0.72rem; color: var(--tt-color-ink-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+      .rc .ro-main { font-family: var(--tt-font-mono); font-weight: 700; font-size: 1.9rem; min-height: 1.3em; }
+      .rc .ro-main.names { font-family: var(--tt-font-sans); font-size: 1.45rem; }
+      .rc .ro-sub { font-size: 0.92rem; color: var(--tt-color-ink-muted); min-height: 1.3em; }
+      .rc .flash { animation: rc-flash 0.9s ease-out; }
+      @keyframes rc-flash { from { background: rgb(var(--tt-primary-rgb) / 0.3); } to { background: var(--tt-color-muted); } }
+
+      .rc .pal-title { font-size: 0.92rem; margin: 12px 0 6px; }
+      .rc .palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
+      .rc .palette button { display: flex; align-items: center; gap: 7px; text-align: left; padding: 6px 8px; font-family: var(--tt-font-sans); font-weight: 500; }
+      .rc .palette button[aria-pressed="true"] { border: 2px solid var(--tt-color-primary); background: var(--rc-hl); font-weight: 700; }
+      .rc .palette .pv { margin-left: auto; font-family: var(--tt-font-mono); font-weight: 700; font-size: 0.85rem; }
+      .rc .sw { display: inline-block; width: 18px; height: 18px; border: 1px solid var(--tt-color-border-strong); border-radius: 3px; flex: 0 0 auto; }
+      .rc .sw.none { border-style: dashed; background: transparent; }
+
+      .rc .make-form { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 10px; }
+      @media (min-width: 600px) { .rc .make-form { grid-template-columns: 1.4fr 1fr; } }
+      .rc .make-form .row { display: flex; gap: 6px; margin-top: 4px; }
+      .rc .make-form input {
+        flex: 1; min-width: 0; font-family: var(--tt-font-mono); font-size: 1.3rem; font-weight: 700;
+        padding: 4px 8px; border: 1px solid var(--tt-color-border-strong); border-radius: var(--tt-radius-md);
+        background: var(--tt-color-surface); color: var(--tt-color-ink);
+      }
+      .rc .make-form .row select { width: auto; margin-top: 0; font-size: 1.1rem; }
+      .rc .make-form select { font-size: 1.05rem; }
+      .rc .make-form input.bad { background: rgb(var(--tt-primary-rgb) / 0.12); border-color: var(--tt-color-primary); }
+      .rc .make-form .field.active { outline: 2px solid var(--tt-color-primary); outline-offset: 3px; border-radius: 4px; background: var(--rc-hl); }
+
+      /* ---------- Colour code table ---------- */
+      .rc table.ctable { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+      .rc .ctable th, .rc .ctable td { border: 1px solid var(--tt-color-border); padding: 3px 8px; text-align: center; }
+      .rc .ctable th { background: var(--tt-color-muted); font-family: var(--tt-font-mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; }
+      .rc .ctable td { font-family: var(--tt-font-mono); font-weight: 700; }
+      .rc .ctable td:first-child { text-align: left; padding: 2px 4px; font-family: inherit; font-weight: 400; }
+      .rc .ctable td.na { color: var(--tt-color-ink-faint); font-weight: 400; }
+      .rc .ctable .col-on { background: var(--tt-color-muted); }
+      .rc .ctable th.col-on { background: var(--rc-hl); }
+      .rc .ctable .col-tag { display: block; font-size: 0.66rem; font-weight: 700; color: var(--tt-color-primary); }
+      .rc .ctable td.active { background: var(--rc-hl); color: var(--tt-color-primary); outline: 2px solid var(--tt-color-primary); outline-offset: -2px; }
+      .rc .ctable .crow {
+        display: flex; align-items: center; gap: 7px; width: 100%; border: 1px solid transparent; background: transparent;
+        padding: 3px 6px; font-family: var(--tt-font-sans); font-size: 0.92rem; font-weight: 400; text-align: left;
+      }
+      .rc .ctable .crow:hover:not(:disabled) { border-color: var(--tt-color-primary); }
+      .rc .ctable .crow:disabled { opacity: 1; cursor: default; }
+
+      /* ---------- Working out ---------- */
+      .rc .work { margin: 0; padding-left: 22px; font-size: 0.93rem; min-height: 6em; list-style: decimal; }
+      .rc .work li { padding: 3px 4px; border-radius: 4px; margin-bottom: 2px; }
+      .rc .work li.on { background: var(--rc-hl); outline: 2px solid var(--tt-color-primary); }
+      .rc .work li.empty { list-style: none; margin-left: -22px; color: var(--tt-color-ink-muted); }
+      .rc .work .mono { font-family: var(--tt-font-mono); }
+
+      /* ---------- Controls ---------- */
+      .rc label { font-family: var(--tt-font-mono); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--tt-color-ink-muted); }
+      .rc select {
+        width: 100%; font-size: 0.92rem; padding: 6px 2rem 6px 8px; margin-top: 4px;
+        border: 1px solid var(--tt-color-border-strong); border-radius: var(--tt-radius-md);
+        background-color: var(--tt-color-surface); color: var(--tt-color-ink);
+      }
+      .rc .prog-desc { font-size: 0.85rem; color: var(--tt-color-ink-muted); margin: 6px 0 10px; }
+      .rc .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .rc .buttons .wide { grid-column: 1 / -1; }
+      .rc button {
+        font-family: var(--tt-font-mono); font-size: 0.82rem; font-weight: 600; padding: 7px 10px;
+        border-radius: var(--tt-radius-md); border: 1px solid var(--tt-color-border-strong);
+        background: var(--tt-color-surface); color: var(--tt-color-ink); cursor: pointer;
+        transition: border-color 150ms ease, color 150ms ease, opacity 150ms ease;
+      }
+      .rc button:hover:not(:disabled) { border-color: var(--tt-color-primary); color: var(--tt-color-primary); }
+      .rc button:disabled { opacity: 0.45; cursor: not-allowed; }
+      .rc button.primary, .rc button.tool.on { background: var(--tt-color-primary); color: #fff; border-color: var(--tt-color-primary); }
+      .rc button.primary:hover:not(:disabled), .rc button.tool.on:hover:not(:disabled) { color: #fff; opacity: 0.9; }
+      .rc button:focus-visible, .rc select:focus-visible, .rc input:focus-visible { outline: 2px solid var(--tt-color-primary); outline-offset: 2px; }
+      .rc .speed { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+      .rc .speed input { flex: 1; accent-color: var(--tt-color-primary); }
+      .rc .seg-label { font-family: var(--tt-font-mono); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--tt-color-ink-muted); margin: 0 0 4px; }
+      .rc .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+      .rc .seg button { padding: 6px; line-height: 1.2; }
+      .rc .seg small { display: block; font-family: var(--tt-font-sans); font-size: 0.72rem; font-weight: 400; opacity: 0.9; }
+      .rc label.check {
+        display: flex; gap: 8px; align-items: flex-start; margin-top: 12px;
+        font-family: var(--tt-font-sans); font-size: 0.9rem; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--tt-color-ink);
+      }
+      .rc .check input { margin-top: 3px; color: var(--tt-color-primary); border-color: var(--tt-color-border-strong); background-color: var(--tt-color-surface); }
+
+      .rc .phases { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 2px 0 10px; }
+      .rc .pbox {
+        border: 1.5px solid var(--tt-color-border-strong); border-radius: var(--tt-radius-md); padding: 3px 7px;
+        font-family: var(--tt-font-mono); font-size: 0.74rem; background: var(--tt-color-surface);
+      }
+      .rc .pbox.done { border-color: var(--rc-ok); color: var(--rc-ok); }
+      .rc .pbox.done::before { content: "✓ "; font-weight: 700; }
+      .rc .pbox.on { background: var(--rc-hl); color: var(--tt-color-primary); border: 2px solid var(--tt-color-primary); font-weight: 700; }
+      .rc .parrow { color: var(--tt-color-ink-faint); font-size: 0.85rem; }
+      .rc .explain { font-size: 0.97rem; min-height: 4.5em; }
+      .rc .explain.error { color: var(--tt-color-primary); }
+      .rc .explain.wait, .rc .explain.done { color: var(--rc-ok); }
+
+      .rc .log { max-height: 220px; overflow-y: auto; font-size: 0.83rem; margin: 0; padding-left: 0; list-style: none; }
+      .rc .log li { padding: 1px 0; }
+      .rc .log li.cyc {
+        font-family: var(--tt-font-mono); font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+        letter-spacing: 0.06em; margin-top: 8px; padding-top: 4px; border-top: 1px solid var(--tt-color-border);
+      }
+      .rc .log li.cyc:first-child { margin-top: 0; border-top: none; }
+      .rc .log li.end { font-weight: 700; margin-top: 6px; color: var(--rc-ok); }
+      .rc .log .ph { display: inline-block; width: 82px; font-family: var(--tt-font-mono); font-size: 0.75rem; color: var(--tt-color-ink-faint); }
+
+      .rc details > summary {
+        cursor: pointer; font-family: var(--tt-font-mono); font-size: 0.72rem; font-weight: 700;
+        letter-spacing: 0.1em; text-transform: uppercase; color: var(--tt-color-primary);
+      }
+      .rc details p, .rc details li { font-size: 0.9rem; }
+      .rc details p { margin-top: 8px; }
+      .rc details ul, .rc details ol { padding-left: 20px; margin: 8px 0 4px; }
+      .rc details ol { list-style: decimal; }
+      .rc details ol li { margin-bottom: 4px; }
+      .rc table.isa { border-collapse: collapse; width: 100%; font-size: 0.84rem; margin: 10px 0 8px; }
+      .rc table.isa th, .rc table.isa td { border: 1px solid var(--tt-color-border); padding: 3px 6px; text-align: left; vertical-align: top; }
+      .rc table.isa th { background: var(--tt-color-muted); font-family: var(--tt-font-mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; }
+      .rc .e12 { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+      .rc .e12 span { font-family: var(--tt-font-mono); font-weight: 700; border: 1px solid var(--tt-color-border); border-radius: 4px; padding: 1px 6px; background: var(--tt-color-muted); }
+
+      /* ---------- Revision and exam practice ---------- */
+      .rc-revision { display: grid; grid-template-columns: 1fr; gap: 20px; align-items: start; }
+      @media (min-width: 1000px) { .rc-revision { grid-template-columns: 1fr 1fr; } }
+      .rc-revision > .tt-surface { padding: 22px 24px; }
+      .rc-revision h3 { font-size: 1rem; font-weight: 600; margin: 16px 0 4px; }
+      .rc-revision p, .rc-revision li { font-size: 0.93rem; color: var(--tt-color-ink-muted); }
+      .rc-revision p b, .rc-revision li b { color: var(--tt-color-ink); }
+      .rc-revision ul { list-style: disc; padding-left: 20px; margin: 4px 0; }
+      .rc-revision ol { list-style: decimal; padding-left: 20px; margin: 4px 0; }
+      .rc-revision ul li, .rc-revision ol li { margin-bottom: 3px; }
+      .rc-revision > .tt-surface > p { margin-bottom: 6px; }
+      .rc .symbols { display: flex; flex-wrap: wrap; gap: 24px; margin: 6px 0; color: var(--tt-color-ink); }
+      .rc .symbols figure { margin: 0; text-align: center; font-size: 0.85rem; }
+      .rc .symbols svg { margin-bottom: 4px; }
+
+      .rc .q { border-top: 1px solid var(--tt-color-border); padding: 12px 0; }
+      .rc .q:first-of-type { border-top: none; padding-top: 0; }
+      .rc .q .qtext { font-size: 0.94rem; color: var(--tt-color-ink); }
+      .rc .q .marks { font-family: var(--tt-font-mono); color: var(--tt-color-ink-faint); font-size: 0.78rem; white-space: nowrap; }
+      .rc .q details { margin-top: 6px; }
+      .rc .q details > summary { font-size: 0.68rem; }
+      .rc .q details > div {
+        background: var(--tt-color-muted); border-left: 3px solid var(--tt-color-border-strong);
+        padding: 6px 10px; margin-top: 6px; font-size: 0.9rem; color: var(--tt-color-ink);
+      }
+      .rc .q .sim-tag { font-size: 0.62rem; padding: 0.05rem 0.4rem; margin-right: 4px; vertical-align: 1px; }
+      .rc .q-res { display: block; width: 100%; max-width: 360px; margin: 8px 0; }
+      .rc .q-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 8px 0; }
+      .rc .q-grid select { font-family: var(--tt-font-sans); text-transform: none; letter-spacing: 0; }
+      .rc .check-row { display: flex; align-items: center; gap: 10px; margin-top: 4px; flex-wrap: wrap; }
+      .rc .feedback { font-size: 0.9rem; font-weight: 600; }
+      .rc .feedback.right { color: var(--rc-ok); }
+      .rc .feedback.wrong { color: var(--tt-color-primary); }
+
+      @media (prefers-reduced-motion: reduce) { .rc .flash, .rc .pulse { animation: none; } }
+    </style>
+  </head>
+  <body class="min-h-screen">
+    <div class="tt-sheet">
+      <div class="tt-sheet-corner" aria-hidden="true"></div>
+      <div class="tt-ruler-top" aria-hidden="true">
+        <span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span>
+      </div>
+      <div class="tt-ruler-left" aria-hidden="true">
+        <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span>
+      </div>
+
+      <div class="tt-sheet-content">
+        <div class="max-w-[88rem] mx-auto px-4 py-8 md:py-12 space-y-10">
+          <header class="flex flex-wrap items-center justify-between gap-4">
+            <a
+              href="./index.html"
+              class="tt-nav-link inline-flex items-center gap-2 text-sm font-mono uppercase tracking-wide text-slate-600 hover:text-primary"
+            >
+              ← Back to Engineering
+            </a>
+            <div class="flex items-center gap-3">
+              <span class="tt-pill">Engineering</span>
+              <button
+                type="button"
+                data-theme-toggle
+                aria-pressed="false"
+                class="inline-flex items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-mono font-semibold text-slate-700 hover:text-primary"
+              >
+                <span data-theme-label>Switch to dark mode</span>
+              </button>
+            </div>
+          </header>
+
+          <main class="rc space-y-8">
+            <section class="tt-surface tt-frame-corners p-8 md:p-10 space-y-3">
+              <p class="tt-pill inline-block">Electronics · JC</p>
+              <h1 class="font-serif font-normal text-3xl text-dark">Resistor colour code simulator</h1>
+              <p class="text-slate-600 max-w-3xl">
+                Read a resistor's colour bands to find its value, or work out the colour bands for a value.
+                Step through one band at a time with the colour code table, then use the revision notes
+                and exam-style questions below.
+              </p>
+            </section>
+
+            <!-- ================= SIMULATOR ================= -->
+            <section class="rc-layout" aria-label="Simulator">
+
+              <!-- ================= MAIN: THE MODEL ================= -->
+              <div class="rc-main">
+
+                <div class="tt-surface rc-card" id="res-card">
+                  <div class="card-head">
+                    <h2 class="rc-card-title">Resistor</h2>
+                    <span class="locked-note">Stepping has started. Press <b>Reset</b> to change the resistor.</span>
+                  </div>
+                  <div class="res-wrap">
+                    <svg id="res-svg" viewBox="0 0 680 210" role="group" aria-label="Resistor with colour bands"></svg>
+                  </div>
+                  <div class="readout" id="readout">
+                    <div class="ro-label" id="ro-label">Resistance</div>
+                    <div class="ro-main" id="ro-main" aria-live="polite"></div>
+                    <div class="ro-sub" id="ro-sub"></div>
+                  </div>
+
+                  <div id="palette-box">
+                    <div class="pal-title" id="pal-title"></div>
+                    <div class="palette" id="palette" role="group" aria-label="Colours"></div>
+                  </div>
+
+                  <div class="make-form" id="form-box" hidden>
+                    <div class="field" id="val-field">
+                      <label for="val">Resistance</label>
+                      <div class="row">
+                        <input id="val" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 4.7">
+                        <select id="unit" aria-label="Unit">
+                          <option value="1">Ω</option>
+                          <option value="1000">kΩ</option>
+                          <option value="1000000">MΩ</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="field">
+                      <label for="mtol">Tolerance</label>
+                      <select id="mtol"></select>
+                    </div>
+                  </div>
+
+                  <ul class="msgs" id="msgs" aria-live="polite"></ul>
+                  <p class="hint" id="res-hint"></p>
+                </div>
+
+                <div class="rc-two">
+                  <div class="tt-surface rc-card">
+                    <h2 class="rc-card-title">Colour code table</h2>
+                    <table class="ctable" id="ctable"></table>
+                    <p class="hint" id="table-hint"></p>
+                  </div>
+                  <div class="tt-surface rc-card">
+                    <h2 class="rc-card-title">Working out</h2>
+                    <ol class="work" id="work"></ol>
+                    <p class="hint">The working builds up one line at a time as you press <b>Step</b>. The line for the current step is outlined.</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ================= SIDE PANEL ================= -->
+              <div class="rc-panel">
+
+                <div class="tt-surface rc-card">
+                  <h2 class="rc-card-title">Controls</h2>
+                  <div class="seg-label" id="mode-label">Direction</div>
+                  <div class="seg" role="group" aria-labelledby="mode-label">
+                    <button type="button" class="tool" data-mode="read">Colours → value</button>
+                    <button type="button" class="tool" data-mode="make">Value → colours</button>
+                  </div>
+                  <div class="seg-label" id="count-label">Number of colour bands</div>
+                  <div class="seg" role="group" aria-labelledby="count-label">
+                    <button type="button" class="tool" data-n="2">3 colours<small>+ tolerance (4-band)</small></button>
+                    <button type="button" class="tool" data-n="3">4 colours<small>+ tolerance (5-band)</small></button>
+                  </div>
+                  <div class="seg-label" id="mstyle-label">Show the multiplier band as</div>
+                  <div class="seg" role="group" aria-labelledby="mstyle-label">
+                    <button type="button" class="tool" data-z="0">Multiplier<small>red = ×100</small></button>
+                    <button type="button" class="tool" data-z="1">Number of zeros<small>red = 2 zeros</small></button>
+                  </div>
+                  <label for="example">Example</label>
+                  <select id="example"></select>
+                  <div class="prog-desc" id="ex-desc"></div>
+                  <div class="buttons">
+                    <button id="btn-step" class="primary" type="button">Step</button>
+                    <button id="btn-all" type="button">Step all bands</button>
+                    <button id="btn-run" type="button">Run</button>
+                    <button id="btn-reset" type="button">Reset</button>
+                    <button id="btn-reload" type="button" class="wide">Reload example</button>
+                  </div>
+                  <div class="speed">
+                    <label for="speed">Speed</label>
+                    <input type="range" id="speed" min="1" max="5" value="3">
+                  </div>
+                  <label class="check"><input type="checkbox" id="hide"> <span>Hide the answer until I step through it (good for predicting)</span></label>
+                  <p class="hint"><b>Step</b> works out one band at a time. <b>Step all bands</b> does them all at once. <b>Reset</b> starts again and keeps your changes. <b>Reload example</b> puts the example back to how it started.</p>
+                </div>
+
+                <div class="tt-surface rc-card">
+                  <h2 class="rc-card-title">What is happening?</h2>
+                  <div class="phases" id="phases" aria-label="Steps"></div>
+                  <div class="explain" id="explain" aria-live="polite"></div>
+                </div>
+
+                <div class="tt-surface rc-card">
+                  <h2 class="rc-card-title">Step log</h2>
+                  <ol class="log" id="log"></ol>
+                </div>
+
+                <div class="tt-surface rc-card">
+                  <details>
+                    <summary>Resistor sizes</summary>
+                    <p><b>Units:</b> resistance is measured in ohms (Ω).</p>
+                    <table class="isa">
+                      <tr><th>Prefix</th><th>Means</th><th>Example</th></tr>
+                      <tr><td>Ω</td><td>ohms</td><td>220 Ω</td></tr>
+                      <tr><td>kΩ (kilo-ohm)</td><td>× 1,000</td><td>4.7 kΩ = 4,700 Ω</td></tr>
+                      <tr><td>MΩ (mega-ohm)</td><td>× 1,000,000</td><td>1 MΩ = 1,000,000 Ω</td></tr>
+                    </table>
+                    <p><b>The E12 series:</b> resistors are made in these standard sizes, and the same numbers times 10, 100, 1,000 and so on:</p>
+                    <div class="e12"><span>10</span><span>12</span><span>15</span><span>18</span><span>22</span><span>27</span><span>33</span><span>39</span><span>47</span><span>56</span><span>68</span><span>82</span></div>
+                    <p>For example: 47 Ω, 470 Ω, 4.7 kΩ, 47 kΩ and 470 kΩ are all E12 sizes.</p>
+                    <p><b>Remember the colour order</b> (0 to 9): Black, Brown, Red, Orange, Yellow, Green, Blue, Violet, Grey, White.<br><i>"<b>B</b>etter <b>B</b>e <b>R</b>ight <b>O</b>r <b>Y</b>our <b>G</b>reat <b>B</b>ig <b>V</b>enture <b>G</b>oes <b>W</b>rong."</i></p>
+                    <p><b>Which end first?</b> The tolerance band (often gold or silver) is set apart from the others. Hold the resistor with it on the right, and read from the left.</p>
+                  </details>
+                </div>
+
+                <div class="tt-surface rc-card">
+                  <details>
+                    <summary>Things to try</summary>
+                    <ol>
+                      <li>Tick <b>Hide the answer</b>, then load <i>4.7 kΩ</i>. Use the colour code table to work out the value yourself. Press <b>Step</b> to check each band.</li>
+                      <li>Load <i>1 kΩ</i>. Change the multiplier band (band 3) from red to orange. Predict the new value first. How many times bigger is it?</li>
+                      <li>Load <i>2.2 Ω</i>. What does a gold multiplier band do to the digits?</li>
+                      <li>Try to make band 1 gold. What happens, and why?</li>
+                      <li>Switch to <b>Value → colours</b>. Type 330 Ω with ±5% tolerance. Predict the four colours, then press <b>Step</b> to check.</li>
+                      <li>In <b>Value → colours</b>, type 4.75 kΩ with <b>3 colours</b>. Why can't it be made? Now switch to <b>4 colours</b>.</li>
+                      <li>Choose <i>Blank resistor</i> and make a 68 kΩ ±10% resistor by clicking the bands.</li>
+                    </ol>
+                  </details>
+                </div>
+
+              </div>
+            </section>
+
+            <!-- ================= REVISION AND EXAM PRACTICE ================= -->
+            <section class="rc-revision">
+
+              <div class="tt-surface">
+                <h2 class="rc-card-title">Revision notes</h2>
+
+                <h3>What is a resistor?</h3>
+                <p>A <b>resistor</b> is an electronic component that <b>limits (reduces) the current</b> flowing in a circuit. The bigger the resistance, the smaller the current.</p>
+                <ul>
+                  <li>Resistors protect parts such as <b>LEDs</b> from too much current, which would burn them out.</li>
+                  <li>They are also used to share out the voltage in a circuit, for example with a sensor in a <b>voltage divider</b>.</li>
+                </ul>
+
+                <h3>Units</h3>
+                <p>Resistance is measured in <b>ohms</b>, with the symbol <b>Ω</b> (the Greek letter omega).</p>
+                <ul>
+                  <li><b>1 kΩ</b> (kilo-ohm) = 1,000 Ω</li>
+                  <li><b>1 MΩ</b> (mega-ohm) = 1,000,000 Ω</li>
+                </ul>
+                <p>On circuit diagrams the decimal point is often replaced by a letter, so it can't be lost when printed: <b>4K7</b> = 4.7 kΩ, <b>220R</b> = 220 Ω, <b>1M0</b> = 1 MΩ.</p>
+
+                <h3>Circuit symbols</h3>
+                <div class="symbols">
+                  <figure>
+                    <svg width="140" height="44" viewBox="0 0 140 44" aria-hidden="true">
+                      <line x1="0" y1="22" x2="40" y2="22" stroke="currentColor" stroke-width="2.5"/>
+                      <rect x="40" y="12" width="60" height="20" fill="none" stroke="currentColor" stroke-width="2.5"/>
+                      <line x1="100" y1="22" x2="140" y2="22" stroke="currentColor" stroke-width="2.5"/>
+                    </svg>
+                    <figcaption>Fixed resistor</figcaption>
+                  </figure>
+                  <figure>
+                    <svg width="140" height="44" viewBox="0 0 140 44" aria-hidden="true">
+                      <line x1="0" y1="22" x2="40" y2="22" stroke="currentColor" stroke-width="2.5"/>
+                      <rect x="40" y="12" width="60" height="20" fill="none" stroke="currentColor" stroke-width="2.5"/>
+                      <line x1="100" y1="22" x2="140" y2="22" stroke="currentColor" stroke-width="2.5"/>
+                      <line x1="44" y1="40" x2="94" y2="6" stroke="currentColor" stroke-width="2"/>
+                      <polygon points="98,3 86,6 93,14" fill="currentColor"/>
+                    </svg>
+                    <figcaption>Variable resistor</figcaption>
+                  </figure>
+                </div>
+
+                <h3>Fixed and variable resistors</h3>
+                <ul>
+                  <li><b>Fixed resistor:</b> its resistance cannot be changed. It is marked with colour bands.</li>
+                  <li><b>Variable resistor (potentiometer):</b> turn a knob or slider to change the resistance, for example a volume control.</li>
+                  <li><b>LDR (light dependent resistor):</b> its resistance goes <b>down</b> when more light shines on it.</li>
+                  <li><b>Thermistor:</b> its resistance changes with temperature.</li>
+                </ul>
+
+                <h3>Reading the colour code</h3>
+                <p>Resistors are too small to print a number on clearly, and printed numbers rub off. Coloured bands go all the way round, so they can be read from any side.</p>
+                <ol>
+                  <li>Hold the resistor with the <b>tolerance band</b> (set apart, often gold or silver) on the right.</li>
+                  <li>The first bands are <b>digits</b>. Write down the number for each colour.</li>
+                  <li>The next band is the <b>multiplier</b>. It tells you how many zeros to add after the digits. Gold means ×0.1 and silver means ×0.01.<br>Some people call this band the <b>number of zeros</b> band. Both ways give the same answer: red means <b>×100</b>, which is the same as <b>adding 2 zeros</b>. Gold means divide by 10, and silver means divide by 100.</li>
+                  <li>The last band is the <b>tolerance</b>.</li>
+                </ol>
+                <p><i>Example:</i> yellow, violet, red, gold = 4, 7, then ×100 = 4,700 Ω = <b>4.7 kΩ ±5%</b>.</p>
+
+                <h3>4-band and 5-band resistors</h3>
+                <ul>
+                  <li><b>4-band</b> resistors have 2 digit bands, a multiplier and a tolerance. Most school kits use these, with ±5% (gold) tolerance.</li>
+                  <li><b>5-band</b> resistors have <b>3</b> digit bands. They are <b>precision</b> resistors, usually ±1% (brown) or ±2% (red), so their value can be given more exactly, for example 4.75 kΩ.</li>
+                </ul>
+
+                <h3>Tolerance</h3>
+                <p>No resistor is made perfectly. The <b>tolerance</b> tells you how far the real value can be from the value shown by the bands.</p>
+                <p><i>Example:</i> 1 kΩ ±5%. 5% of 1,000 Ω is 50 Ω, so the real value is anywhere from <b>950 Ω to 1,050 Ω</b>.</p>
+
+                <h3>Resistor sizes: preferred values</h3>
+                <p>Resistors are only made in certain standard sizes called <b>preferred values</b>. The most common set is the <b>E12 series</b>: 10, 12, 15, 18, 22, 27, 33, 39, 47, 56, 68 and 82, times 1, 10, 100 and so on. The E24 series adds 12 more sizes in between.</p>
+                <p>The sizes are spaced so that, with their tolerances, they cover every value with almost no gaps. So there is no need to make a 45 kΩ resistor: use 47 kΩ.</p>
+                <p>The <b>physical size</b> of a resistor tells you its <b>power rating</b>: how much heat it can give off without being damaged. Small resistors in school kits are usually 0.25 W (a quarter of a watt). Bigger ones can handle more power.</p>
+
+                <h3>Choosing a resistor for an LED</h3>
+                <p>An LED needs about 2 V and 20 mA (0.02 A). On a 9 V battery, the resistor must take the other 7 V. Using Ohm's law, <b>R = V ÷ I</b> = 7 ÷ 0.02 = <b>350 Ω</b>. 350 Ω is not a preferred value, so choose the next size up in the E12 series: <b>390 Ω</b> (orange, white, brown, gold).</p>
+              </div>
+
+              <div class="tt-surface">
+                <h2 class="rc-card-title">Exam-style questions</h2>
+
+                <div class="q">
+                  <div class="qtext"><b>1.</b> The resistor below has the colour bands orange, orange, brown and gold.<br>(a) What is its resistance? (b) What is its tolerance? <span class="marks">[2 marks]</span></div>
+                  <svg class="q-res" viewBox="0 30 680 140" role="img" aria-label="A resistor with the bands orange, orange, brown, then a gap and a gold band">
+                    <defs>
+                      <linearGradient id="q-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efd9ad"/><stop offset="0.55" stop-color="#dcc08a"/><stop offset="1" stop-color="#b89558"/></linearGradient>
+                      <linearGradient id="q-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6dc7c"/><stop offset="0.5" stop-color="#c9a227"/><stop offset="1" stop-color="#8f6f12"/></linearGradient>
+                      <clipPath id="q-clip"><path d="M180,48 H205 Q235,48 235,66 H445 Q445,48 475,48 H500 Q540,48 540,100 Q540,152 500,152 H475 Q445,152 445,134 H235 Q235,152 205,152 H180 Q140,152 140,100 Q140,48 180,48 Z"/></clipPath>
+                    </defs>
+                    <line x1="0" y1="100" x2="680" y2="100" stroke="#8f969e" stroke-width="7"/>
+                    <path d="M180,48 H205 Q235,48 235,66 H445 Q445,48 475,48 H500 Q540,48 540,100 Q540,152 500,152 H475 Q445,152 445,134 H235 Q235,152 205,152 H180 Q140,152 140,100 Q140,48 180,48 Z" fill="url(#q-body)"/>
+                    <g clip-path="url(#q-clip)" stroke="#1d2733" stroke-opacity="0.6" stroke-width="1.5">
+                      <rect x="173" y="40" width="24" height="120" fill="#f57c00"/>
+                      <rect x="256" y="40" width="24" height="120" fill="#f57c00"/>
+                      <rect x="333" y="40" width="24" height="120" fill="#7a4519"/>
+                      <rect x="480" y="40" width="24" height="120" fill="url(#q-gold)"/>
+                    </g>
+                    <path d="M180,48 H205 Q235,48 235,66 H445 Q445,48 475,48 H500 Q540,48 540,100 Q540,152 500,152 H475 Q445,152 445,134 H235 Q235,152 205,152 H180 Q140,152 140,100 Q140,48 180,48 Z" fill="none" stroke="#8a6d3b" stroke-width="2"/>
+                  </svg>
+                  <div class="q-grid">
+                    <label>(a) Resistance
+                      <select id="q1v"><option value="">Choose...</option><option value="33">33 Ω</option><option value="330">330 Ω</option><option value="3k3">3.3 kΩ</option><option value="33k">33 kΩ</option><option value="3k">3 kΩ</option></select>
+                    </label>
+                    <label>(b) Tolerance
+                      <select id="q1t"><option value="">Choose...</option><option value="1">±1%</option><option value="2">±2%</option><option value="5">±5%</option><option value="10">±10%</option><option value="20">±20%</option></select>
+                    </label>
+                  </div>
+                  <div class="check-row">
+                    <button type="button" id="q1-check">Check</button>
+                    <span class="feedback" id="q1-feedback" aria-live="polite"></span>
+                  </div>
+                </div>
+
+                <div class="q">
+                  <div class="qtext"><b>2.</b> A circuit needs a <b>10 kΩ ±10%</b> resistor with four bands. Choose the colour of each band. <span class="marks">[4 marks]</span></div>
+                  <div class="q-grid" id="q2-grid"></div>
+                  <div class="check-row">
+                    <button type="button" id="q2-check">Check</button>
+                    <span class="feedback" id="q2-feedback" aria-live="polite"></span>
+                  </div>
+                </div>
+
+                <div class="q">
+                  <div class="qtext"><b>3.</b> Name the unit of resistance and give its symbol. <span class="marks">[2 marks]</span></div>
+                  <details><summary>Show answer</summary><div>The ohm. Its symbol is Ω (omega).</div></details>
+                </div>
+
+                <div class="q">
+                  <div class="qtext"><b>4.</b> Explain why a resistor is connected in series with an LED. <span class="marks">[2 marks]</span></div>
+                  <details><summary>Show answer</summary><div>The resistor limits the current flowing through the LED. Without it, too much current would flow and the LED would overheat and burn out.</div></details>
+                </div>
+
+                <div class="q">
+                  <div class="qtext"><b>5.</b> A resistor is marked 100 Ω ±10%.<br>(i) Explain what the tolerance ±10% means.<br>(ii) Calculate the smallest and largest values its real resistance could have. <span class="marks">[3 marks]</span></div>
+                  <details><summary>Show answer</summary><div>(i) The real resistance can be up to 10% more or 10% less than the value shown by the bands, because resistors can't be made perfectly.<br>(ii) 10% of 100 Ω = 10 Ω. Smallest: 100 − 10 = <b>90 Ω</b>. Largest: 100 + 10 = <b>110 Ω</b>.</div></details>
+                </div>
+
+                <div class="q">
+                  <div class="qtext"><b>6.</b> Give <b>two</b> reasons why resistors are marked with coloured bands instead of printed numbers. <span class="marks">[2 marks]</span></div>
+                  <details><summary>Show answer</summary><div>Resistors are too small to print numbers on that can be read easily. Bands go all the way round, so they can be read from any side, even when the resistor is fitted in a circuit board. Printed numbers can rub off or be read upside down.</div></details>
+                </div>
+
+                <div class="q">
+                  <div class="qtext"><b>7.</b> (i) Write 47,000 Ω in kΩ. (ii) Write 2.2 MΩ in Ω. <span class="marks">[2 marks]</span></div>
+                  <details><summary>Show answer</summary><div>(i) 47,000 ÷ 1,000 = <b>47 kΩ</b>.<br>(ii) 2.2 × 1,000,000 = <b>2,200,000 Ω</b>.</div></details>
+                </div>
+
+                <div class="q">
+                  <div class="qtext"><b>8.</b> <span class="tt-pill sim-tag">Use the simulator</span> Load <i>1 kΩ</i>, then load <i>10 kΩ</i>.<br>(i) Which band is a different colour?<br>(ii) How many times bigger is the 10 kΩ resistor, and how does that band show it? <span class="marks">[2 marks]</span></div>
+                  <details><summary>Show answer</summary><div>(i) The third band, the multiplier: red for 1 kΩ and orange for 10 kΩ.<br>(ii) 10 times bigger. Red (2) adds 2 zeros (×100) and orange (3) adds 3 zeros (×1,000), so there is one more zero.</div></details>
+                </div>
+
+                <div class="q">
+                  <div class="qtext"><b>9.</b> <span class="tt-pill sim-tag">Check in the simulator</span> Choose <b>Value → colours</b> and <b>3 colours</b>, then type <b>4.75 kΩ</b>.<br>(i) Explain why the simulator can't show this value.<br>(ii) Explain how a 5-band resistor solves the problem. <span class="marks">[2 marks]</span></div>
+                  <details><summary>Show answer</summary><div>(i) 4.75 kΩ = 4,750 Ω needs three digits (4, 7 and 5), but a 4-band resistor only has two digit bands.<br>(ii) A 5-band resistor has three digit bands: yellow (4), violet (7), green (5), then a brown multiplier (×10, or add 1 zero). 475 × 10 = 4,750 Ω.</div></details>
+                </div>
+
+                <div class="q">
+                  <div class="qtext"><b>10.</b> What are <b>preferred values</b>? Name <b>three</b> values from the E12 series. <span class="marks">[2 marks]</span></div>
+                  <details><summary>Show answer</summary><div>Preferred values are the standard sizes that resistors are made in, spaced so that with their tolerances they cover every value. Any three of: 10, 12, 15, 18, 22, 27, 33, 39, 47, 56, 68, 82 (or these times 10, 100, 1,000…, such as 220 Ω or 4.7 kΩ).</div></details>
+                </div>
+              </div>
+
+            </section>
+          </main>
+
+          <footer class="mt-8 pt-4">
+            <div class="tt-title-block">
+              <div class="cell"><span class="k">Project</span><span class="v">Practical Teacher Toolkit</span></div>
+              <div class="cell"><span class="k">Sheet</span><span class="v muted">Resistor Colour Code</span></div>
+              <div class="cell"><span class="k">Rev</span><span class="v muted">1.0 &middot; 9 Dec 2026</span></div>
+              <div class="cell"><span class="k">Level</span><span class="v muted">JC Engineering</span></div>
+            </div>
+          </footer>
+        </div>
+      </div>
+    </div>
+    <div
+      data-cookie-banner
+      class="hidden fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200 bg-white px-4 py-4 shadow-[0_-4px_20px_rgba(15,23,42,0.08)]"
+      role="dialog"
+      aria-labelledby="cookie-banner-title"
+      aria-describedby="cookie-banner-desc"
+    >
+      <div class="max-w-6xl mx-auto flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex-1">
+          <h2 id="cookie-banner-title" class="text-sm font-semibold text-dark">Cookies & local storage</h2>
+          <p id="cookie-banner-desc" class="text-sm text-slate-600 mt-0.5">
+            This site uses local storage to save your preferences. No tracking cookies are used.
+            <a href="https://github.com/JFinnTeacher/Teacher-Toolkit" class="text-primary underline hover:no-underline">Learn more</a>.
+          </p>
+        </div>
+        <button type="button" data-cookie-accept class="shrink-0 rounded-full bg-primary px-6 py-2 text-sm font-semibold text-white shadow-glow hover:opacity-90">Accept</button>
+      </div>
+    </div>
+    <script src="../../assets/js/site.js"></script>
+    <script src="../../assets/js/resistorColourCode.js"></script>
+  </body>
+</html>

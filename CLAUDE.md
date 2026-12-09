@@ -28,6 +28,7 @@ assets/
     feedbackGenerator.js
     vonNeumann.js       # Simulator script for the Von Neumann content page
     turingMachine.js    # Simulator script for the Turing machine content page
+    resistorColourCode.js # Simulator script for the resistor colour code page (Engineering)
 tools/                  # One HTML file per tool
 content/
   engineering/
@@ -86,6 +87,25 @@ When the owner provides a finished single-file HTML resource, they drop it in
 banner, shared `tailwind.config`), move its JS to `assets/js/<name>.js`, scope its CSS under
 a page class, replace hardcoded colours with `base.css` tokens, add a row to its topic on the CS index (and the homepage if featured), then
 delete the original from `_briefs/assets/`.
+
+### Simulator version records
+Simulators come from the owner's Simulators repo (github.com/JFinnTeacher/Simulators). Each
+source file starts with a `SIMULATOR VERSION RECORD` comment. Keep that comment at the top of
+the site page (after `<!doctype html>`), and put the version and date in the title block's Rev
+cell (e.g. `1.0 · 9 Dec 2026`) instead of the source's version footer. When a newer version
+arrives in `_briefs/assets/`, compare its Version with the site page's comment, apply every
+change listed since then (diffing against the previous source in git history is the quickest
+way to find them), copy the Version, Last updated and history lines across, then delete the
+source file from `_briefs/assets/`. Restyling does not change the version number.
+
+## Engineering content
+`content/engineering/index.html` uses the same collapsible topic groups as the CS index.
+Current topics: **Electronics**.
+- **Resistor Colour Code Simulator** (`resistor-colour-code.html`, topic Electronics, JC) —
+  4-band and 5-band resistors both ways (colours → value, value → colours), one band per Step,
+  colour code table, tolerance, preferred values, revision notes and exam-style questions.
+  Script in `assets/js/resistorColourCode.js`; page CSS scoped under `.rc`. Band, body and lead
+  colours stay as real-world colours (it's a physical component); all UI uses `base.css` tokens
 
 ## Design conventions
 Visual direction: **"drawing sheet"** — a technical/blueprint aesthetic. Light theme
@@ -162,7 +182,7 @@ Current JSON-driven pages:
 - `content/computer-science/useful-links.html` → `assets/data/useful-links.json`
 
 ## Current focus / known gaps
-- `content/engineering/` is a placeholder — needs real content
+- `content/engineering/` has only one resource so far (resistor colour code) — needs more content
 - Class list management currently lives only on the landing page modal
 - Header/footer/cookie-banner markup is duplicated per page (no build step means no
   shared partial) — copy drift is possible; keep pages in sync by hand when editing

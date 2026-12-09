@@ -69,6 +69,7 @@ document.getElementById("q6-check").addEventListener("click", () => {
   let timer = null;
   let limitAt = STEP_LIMIT;
   let hasErrors = false;
+  let edited = false;      // the student has changed the example since it was loaded
 
   // Diagram builder
   let tool = "move";       // move | state | arrow
@@ -886,6 +887,9 @@ document.getElementById("q6-check").addEventListener("click", () => {
   function haltNow(kind, html) {
     sim.halted = true;
     sim.haltKind = kind;
+    html += kind === "halt"
+      ? " Press <b>Reset</b> to run it again, or <b>Reload example</b> to go back to the original machine."
+      : " Press <b>Reset</b>, add or fix a rule, then run it again.";
     say(html, kind === "halt" ? "done" : "error");
     log("end", kind === "halt"
       ? `Halted in ${esc(sim.state)}. Output: ${outputString()}`
@@ -1018,6 +1022,7 @@ document.getElementById("q6-check").addEventListener("click", () => {
   // ---------------- Reset and changes ----------------
   function configChanged() {
     // The set-up changed before the machine started: start afresh with it.
+    edited = true;
     stopRun();
     sim = newSim();
     limitAt = STEP_LIMIT;
@@ -1054,6 +1059,7 @@ document.getElementById("q6-check").addEventListener("click", () => {
     $("halt-states").value = cfg.halt;
     syncTapeInputs();
     sim = null;
+    edited = false;
     buildTable();
     reset();
   }
@@ -1070,6 +1076,10 @@ document.getElementById("q6-check").addEventListener("click", () => {
   $("btn-trans").addEventListener("click", stepTransition);
   $("btn-run").addEventListener("click", () => (running ? stopRun() : startRun()));
   $("btn-reset").addEventListener("click", reset);
+  $("btn-reload").addEventListener("click", () => {
+    if (edited && !confirm("Reload the example? Your changes to the tape and rules will be lost.")) return;
+    loadExample($("example").value);
+  });
 
   // Tape: click cells and head slots
   $("tape").addEventListener("click", e => {
