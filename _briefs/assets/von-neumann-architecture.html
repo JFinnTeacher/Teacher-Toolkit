@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<!--
+  ======================================================================
+  SIMULATOR VERSION RECORD
+  Read this before adding or updating this simulator on Practical Teacher.
+  ======================================================================
+  Simulator:     Von Neumann Architecture Simulator
+  Course:        LC Computer Science
+  Version:       1.0
+  Last updated:  9 December 2026
+  Source:        github.com/JFinnTeacher/Simulators  (computer-science/von-neumann-architecture.html)
+  Site page:     content/computer-science/von-neumann-architecture.html (script in assets/js/vonNeumann.js)
+  Copyright:     (c) 2026 Jim Finn, MIT Licence
+
+  HOW TO HANDLE THIS FILE ON PRACTICAL TEACHER (Teacher-Toolkit repo)
+  - Keep this comment block at the top of the site page. Update it there
+    whenever the page changes, so the site and this source agree.
+  - The source footer ("(c) 2026 Jim Finn . MIT Licence . Version ...") is
+    replaced by the site's .tt-title-block. Put the version and date in its
+    "Rev" cell, for example: Rev 1.0 . 9 Dec 2026.
+  - When a new version of this file arrives in _briefs/assets/, compare its
+    Version with the Version in the site page's comment. Apply every change
+    listed in the history since the site's version, then copy the Version,
+    Last updated and history lines into the site page's comment.
+  - Restyling into the site shell (nav, sheet frame, tokens, moving the JS to
+    assets/js/) does not change the version number.
+  - Fixes or features in the simulator itself are made in the Simulators repo
+    first, given a new version there, then transferred. This keeps one
+    version history for both.
+  - Version numbers: minor (1.0 -> 1.1) for fixes, wording and small
+    additions; major (1.x -> 2.0) for a redesign or a big new feature.
+  - The site page was made on 4 Dec 2026, before version numbers. Treat it as
+    older than 1.0: apply the 9 Dec 2026 changes in the 1.0 entry below.
+
+  VERSION HISTORY (newest first; add a line at the top for every update)
+  1.0   9 Dec 2026  First numbered version. Changes since the first release
+                    (4 Dec 2026):
+                    - Reset keeps the student's memory edits; new Reload
+                      example button puts the example back (asks first).
+                    - Brought in line with DESIGN.md (layout, side panel,
+                      wording, exam-question checks).
+                    - Text contrast raised: active orange text #b93e0b,
+                      correct/answer green darkened; remaining contrast
+                      failures fixed.
+                    - Version footer added.
+  (none) 4 Dec 2026  First release.
+  ======================================================================
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Von Neumann Architecture Simulator</title>
+<style>
+  :root {
+    --system-bg: #cfe6f5;
+    --system-border: #2a5d84;
+    --unit-bg: #fbf1cf;
+    --unit-border: #3a52a3;
+    --device-bg: #cfe8b5;
+    --device-border: #3f6b2a;
+    --active: #e8590c;
+    --active-text: #b93e0b;
+    --ink: #1d2733;
+    --muted: #5b6875;
+    --panel-bg: #ffffff;
+    --page-bg: #f3f5f8;
+    --token-bg: #14284b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    color: var(--ink);
+    background: var(--page-bg);
+    line-height: 1.4;
+  }
+  header { padding: 14px 24px; background: var(--system-border); color: #fff; }
+  header h1 { margin: 0; font-size: 1.5rem; }
+  header p { margin: 2px 0 0; opacity: 0.85; font-size: 0.95rem; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 370px;
+    gap: 20px;
+    padding: 20px 24px;
+    align-items: start;
+  }
+  @media (max-width: 1220px) { .layout { grid-template-columns: 1fr; } }
+
+  /* ---------- Diagram ---------- */
+  .diagram-wrap { min-width: 0; overflow-x: auto; padding: 14px 20px 16px; }
+  .diagram-wrap .card-head { margin-bottom: 10px; }
+  .stage { position: relative; display: grid; grid-template-columns: 220px 1fr; min-width: 900px; }
+  .io-col { display: flex; flex-direction: column; }
+  .io-row { display: flex; align-items: center; }
+  .io-row.in { margin-top: 100px; }
+  .io-row.out { margin-top: 60px; }
+  .io-row svg { flex: 0 0 auto; }
+
+  .device {
+    width: 170px; background: var(--device-bg); border: 2px solid var(--device-border);
+    padding: 8px 10px; border-radius: 3px;
+  }
+  .device h3 { margin: 0 0 6px; font-size: 1.05rem; font-weight: 500; text-align: center; }
+  .device .row { display: flex; gap: 4px; }
+  .device input {
+    width: 100%; min-width: 0; font-size: 1rem; padding: 4px 6px;
+    border: 1px solid var(--device-border); border-radius: 3px;
+  }
+  .device button { padding: 4px 8px; }
+  .device .small { font-size: 0.8rem; color: #2f4a22; margin-top: 4px; min-height: 1.1em; }
+  .screen {
+    background: #10200c; color: #9cf27a; font-family: Consolas, "Courier New", monospace;
+    min-height: 64px; max-height: 110px; overflow-y: auto; padding: 6px 8px; border-radius: 3px; font-size: 1rem;
+  }
+
+  .system { background: var(--system-bg); border: 2px solid var(--system-border); padding: 22px 30px; }
+  .cpu { background: #fff; border: 2px solid var(--ink); padding: 10px 40px 18px; }
+  .cpu > h2 { text-align: center; margin: 0 0 10px; font-size: 1.35rem; font-weight: 500; }
+  .unit {
+    background: var(--unit-bg); border: 2px solid var(--unit-border);
+    padding: 8px 12px; margin: 0 auto 14px; text-align: center; width: 80%;
+  }
+  .unit:last-child { margin-bottom: 0; }
+  .unit h3 { margin: 0 0 4px; font-size: 1.1rem; font-weight: 500; }
+  .unit-body { font-size: 0.9rem; color: var(--muted); min-height: 1.3em; }
+
+  .regs { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 8px; margin-top: 4px; }
+  .reg { background: #fff; border: 1px solid var(--unit-border); border-radius: 4px; padding: 3px 2px; }
+  .reg .rname { display: block; font-size: 0.75rem; color: var(--muted); }
+  .reg .rval { display: block; font-family: Consolas, "Courier New", monospace; font-size: 1.15rem; font-weight: 700; min-height: 1.4em; }
+
+  .bus-area { display: flex; align-items: center; justify-content: center; gap: 18px; height: 90px; position: relative; }
+  .bus-arrow { display: flex; }
+  .bus-label { position: absolute; left: calc(50% + 40px); top: 34px; font-size: 1.1rem; }
+
+  .memory { background: #fff; border: 2px solid var(--ink); padding: 8px 12px 12px; }
+  .memory h3 { text-align: center; margin: 0 0 6px; font-size: 1.15rem; font-weight: 500; }
+  .mem-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
+  .cell {
+    position: relative; border: 1px solid #9aa7b4; border-radius: 3px; padding: 2px 2px 3px; text-align: center;
+    background: #fafbfc;
+  }
+  .cell .addr { display: block; font-size: 0.7rem; color: var(--muted); }
+  .cell input {
+    width: 100%; text-align: center; font-family: Consolas, "Courier New", monospace; font-size: 0.95rem;
+    border: 1px solid transparent; background: transparent; padding: 1px 0; border-radius: 2px; color: var(--ink);
+  }
+  .cell input.ins { color: var(--unit-border); font-weight: 700; }
+  .cell input:hover:not(:disabled), .cell input:focus { border-color: #7b8b9b; background: #fff; }
+  .cell input.bad { background: #ffd8d8; }
+  .cell.pc-here { border: 2px solid #2b7a3b; }
+  .cell .pc-tag {
+    position: absolute; top: -9px; right: -4px; background: #2b7a3b; color: #fff; font-size: 0.6rem;
+    font-weight: 700; padding: 0 3px; border-radius: 3px;
+  }
+
+  .active { outline: 3px solid var(--active); outline-offset: 2px; box-shadow: 0 0 12px rgba(232, 89, 12, 0.55); }
+  .reg.active, .cell.active { background: #ffe8d6; }
+  .flash { animation: flash 0.9s ease-out; }
+  @keyframes flash { from { background: #ffd43b; } to { background: #fff; } }
+
+  .token {
+    position: absolute; left: 0; top: 0; display: none; z-index: 10; pointer-events: none;
+    background: var(--token-bg); color: #fff; font-family: Consolas, "Courier New", monospace; font-weight: 700;
+    padding: 3px 10px; border-radius: 12px; font-size: 1rem; box-shadow: 0 2px 6px rgba(0,0,0,0.35); white-space: nowrap;
+  }
+
+  /* ---------- Side panel ---------- */
+  .panel { display: flex; flex-direction: column; gap: 14px; }
+  .card { background: var(--panel-bg); border-radius: 10px; padding: 14px 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+  .card h2 { margin: 0 0 8px; font-size: 1.05rem; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .card-head h2 { margin: 0; }
+  .locked-note { font-size: 0.85rem; color: #8a4b08; display: none; }
+  .locked .locked-note { display: inline; }
+  .msgs { margin: 8px 0 0; padding: 0; list-style: none; font-size: 0.88rem; }
+  .msgs li { padding: 4px 8px; border-radius: 4px; margin-top: 4px; }
+  .msgs li.err { background: #ffe3e3; color: #a51d1d; }
+  .msgs li.warn { background: #fff4e6; color: #8a4b08; }
+  label { font-size: 0.9rem; font-weight: 600; }
+  select { width: 100%; font-size: 0.95rem; padding: 5px; margin-top: 4px; }
+  .prog-desc { font-size: 0.85rem; color: var(--muted); margin: 6px 0 10px; }
+  .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .buttons .wide { grid-column: 1 / -1; }
+  button {
+    font-size: 0.95rem; padding: 7px 10px; border-radius: 6px; border: 1px solid #8a97a6;
+    background: #eef2f6; color: var(--ink); cursor: pointer;
+  }
+  button:hover:not(:disabled) { background: #dfe6ee; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.primary { background: var(--system-border); color: #fff; border-color: var(--system-border); }
+  button.primary:hover:not(:disabled) { background: #1f4868; }
+  .speed { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 0.9rem; }
+  .speed input { flex: 1; }
+
+  /* Fetch-decode-execute cycle diagram */
+  .cycle { position: relative; width: 330px; height: 160px; margin: 4px auto 12px; }
+  .cycle svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .carrow { fill: none; stroke: #222; stroke-width: 6; }
+  .cbox {
+    position: absolute; width: 110px; height: 48px; border: 2px solid #555; border-radius: 10px; background: #fff;
+    display: flex; align-items: center; justify-content: center; flex-direction: column;
+    text-align: center; font-size: 0.85rem; line-height: 1.15; z-index: 1;
+  }
+  .cbox.on { background: #fff4e6; color: var(--active-text); border-color: var(--active); font-weight: 700; box-shadow: 0 0 10px rgba(232, 89, 12, 0.5); }
+  .c-fetch { left: 110px; top: 0; }
+  .c-decode { left: 220px; top: 108px; }
+  .c-execute { left: 0; top: 108px; }
+  .cbox select { font-size: 0.78rem; padding: 0; margin-bottom: 1px; width: 76px; }
+  .cbox .lbl { font-weight: 700; font-size: 0.75rem; }
+
+  /* Revision and exam practice */
+  .revision { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 0 24px 28px; align-items: start; }
+  @media (max-width: 1000px) { .revision { grid-template-columns: 1fr; } }
+  .revision .card h2 { font-size: 1.2rem; }
+  .revision h3 { font-size: 1rem; margin: 14px 0 4px; color: var(--system-border); }
+  .revision p, .revision li { font-size: 0.93rem; }
+  .revision ul { padding-left: 20px; margin: 4px 0; }
+  .q { border-top: 1px solid #e1e6eb; padding: 10px 0; }
+  .q:first-of-type { border-top: none; }
+  .q .qtext { font-size: 0.95rem; }
+  .q .marks { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
+  .q details { margin-top: 6px; }
+  .q details summary { font-size: 0.88rem; font-weight: 600; color: var(--system-border); }
+  .q details div { background: #f1f7ec; border-left: 4px solid var(--device-border); padding: 6px 10px; margin-top: 6px; font-size: 0.9rem; }
+  .q .sim-tag { display: inline-block; background: var(--system-bg); color: var(--system-border); font-size: 0.72rem; font-weight: 700; padding: 0 6px; border-radius: 8px; margin-right: 4px; }
+  .check-row { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+  .feedback { font-size: 0.9rem; font-weight: 600; }
+  .feedback.right { color: #2b7a3b; }
+  .feedback.wrong { color: #c92a2a; }
+  .explain { font-size: 1rem; min-height: 4.5em; }
+  .explain.error { color: #c92a2a; }
+  .explain.wait, .explain.done { color: #2b6a1f; }
+
+  .log { max-height: 220px; overflow-y: auto; font-size: 0.85rem; margin: 0; padding-left: 0; list-style: none; }
+  .log li { padding: 1px 0; }
+  .log li.cyc { font-weight: 700; margin-top: 6px; color: var(--system-border); }
+  .log li.end { font-weight: 700; margin-top: 6px; color: var(--device-border); }
+  .log .ph { display: inline-block; width: 64px; color: var(--muted); }
+
+  details summary { cursor: pointer; font-weight: 700; font-size: 1.02rem; }
+  details p, details li { font-size: 0.9rem; }
+  details ul, details ol { padding-left: 20px; margin: 6px 0; }
+  table.isa { border-collapse: collapse; width: 100%; font-size: 0.85rem; margin-top: 8px; }
+  table.isa th, table.isa td { border: 1px solid #d0d7de; padding: 3px 5px; text-align: left; vertical-align: top; }
+  table.isa th { background: #eef2f6; }
+  table.isa td:first-child { font-family: Consolas, "Courier New", monospace; white-space: nowrap; }
+  .hint { font-size: 0.82rem; color: var(--muted); margin-top: 8px; }
+
+  @media (prefers-reduced-motion: reduce) { .flash { animation: none; } }
+  footer.version { padding: 0 24px 22px; text-align: center; font-size: 0.82rem; color: var(--muted); }
+  footer.version p { margin: 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Von Neumann Architecture Simulator</h1>
+  <p>LC Computer Science: watch the CPU fetch, decode and execute a program stored in memory</p>
+</header>
+
+<div class="layout">
+
+  <!-- ================= DIAGRAM ================= -->
+  <div class="card diagram-wrap" id="diagram-card">
+    <div class="card-head">
+      <h2>Computer system</h2>
+      <span class="locked-note">The program has started. Press <b>Reset</b> to change memory.</span>
+    </div>
+    <div class="stage" id="stage">
+
+      <div class="io-col">
+        <div class="io-row in">
+          <div class="device" id="input-dev">
+            <h3>Input device</h3>
+            <div class="row">
+              <input type="number" id="in-val" aria-label="Number to input" placeholder="Number">
+              <button id="in-btn" type="button">Enter</button>
+            </div>
+            <div class="small" id="in-queue">Nothing queued</div>
+          </div>
+          <svg width="48" height="20" aria-hidden="true">
+            <line x1="0" y1="10" x2="38" y2="10" stroke="#1d2733" stroke-width="2"/>
+            <polygon points="36,3 48,10 36,17" fill="#1d2733"/>
+          </svg>
+        </div>
+
+        <div class="io-row out">
+          <div class="device" id="output-dev">
+            <h3>Output device</h3>
+            <div class="screen" id="screen" aria-live="polite"></div>
+          </div>
+          <svg width="48" height="20" aria-hidden="true">
+            <line x1="10" y1="10" x2="48" y2="10" stroke="#1d2733" stroke-width="2"/>
+            <polygon points="12,3 0,10 12,17" fill="#1d2733"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="system">
+        <div class="cpu">
+          <h2>CPU</h2>
+          <div class="unit" id="cu">
+            <h3>Control unit</h3>
+            <div class="unit-body" id="cu-text">Ready</div>
+          </div>
+          <div class="unit" id="alu">
+            <h3>Arithmetic/logic unit</h3>
+            <div class="unit-body" id="alu-text">Idle</div>
+          </div>
+          <div class="unit" id="regs-unit">
+            <h3>Registers</h3>
+            <div class="regs">
+              <div class="reg" id="reg-PC" title="Holds the address of the next instruction">
+                <span class="rname">Program counter</span><span class="rval" id="v-PC">0</span>
+              </div>
+              <div class="reg" id="reg-CIR" title="Holds the instruction being carried out">
+                <span class="rname">Current instruction</span><span class="rval" id="v-CIR"></span>
+              </div>
+              <div class="reg" id="reg-ACC" title="Holds the number being worked on">
+                <span class="rname">Accumulator</span><span class="rval" id="v-ACC">0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bus-area" id="bus">
+          <div class="bus-arrow" id="bus-down">
+            <svg width="20" height="76" aria-hidden="true">
+              <line x1="10" y1="0" x2="10" y2="64" stroke="#1d2733" stroke-width="2.5"/>
+              <polygon points="3,60 10,76 17,60" fill="#1d2733"/>
+            </svg>
+          </div>
+          <div class="bus-arrow" id="bus-up">
+            <svg width="20" height="76" aria-hidden="true">
+              <line x1="10" y1="12" x2="10" y2="76" stroke="#1d2733" stroke-width="2.5"/>
+              <polygon points="3,16 10,0 17,16" fill="#1d2733"/>
+            </svg>
+          </div>
+          <div class="bus-label">Bus</div>
+        </div>
+
+        <div class="memory" id="memory">
+          <h3>Memory</h3>
+          <div class="mem-grid" id="mem-grid"></div>
+        </div>
+      </div>
+
+      <div class="token" id="token" aria-hidden="true"></div>
+    </div>
+    <p class="hint" id="mem-hint"></p>
+    <ul class="msgs" id="mem-msgs" aria-live="polite"></ul>
+  </div>
+
+  <!-- ================= SIDE PANEL ================= -->
+  <div class="panel">
+
+    <div class="card">
+      <h2>Controls</h2>
+      <label for="program">Program</label>
+      <select id="program"></select>
+      <div class="prog-desc" id="prog-desc"></div>
+      <div class="buttons">
+        <button id="btn-step" class="primary" type="button">Step</button>
+        <button id="btn-instr" type="button">Step instruction</button>
+        <button id="btn-run" type="button">Run</button>
+        <button id="btn-reset" type="button">Reset</button>
+        <button id="btn-reload" type="button" class="wide">Reload example</button>
+      </div>
+      <div class="speed">
+        <label for="speed">Speed</label>
+        <input type="range" id="speed" min="1" max="5" value="3">
+      </div>
+      <p class="hint"><b>Step</b> shows one part of the fetch-decode-execute cycle. <b>Step instruction</b> carries out a whole instruction. <b>Reset</b> starts the program again and keeps your changes to memory. <b>Reload example</b> puts memory back to how the example started.</p>
+    </div>
+
+    <div class="card">
+      <h2>What is happening?</h2>
+      <div class="cycle" aria-label="The fetch, decode, execute cycle">
+        <svg viewBox="0 0 330 160" aria-hidden="true">
+          <defs>
+            <marker id="head" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="3.5" markerHeight="3.5" orient="auto">
+              <path d="M0,0 L10,5 L0,10 z" fill="#222"/>
+            </marker>
+          </defs>
+          <path d="M220,24 H275 V106" class="carrow" marker-end="url(#head)"/>
+          <path d="M220,132 H112" class="carrow" marker-end="url(#head)"/>
+          <path d="M55,108 V24 H108" class="carrow" marker-end="url(#head)"/>
+        </svg>
+        <div class="cbox c-fetch" id="phase-fetch">Fetch<br>Instruction</div>
+        <div class="cbox c-decode" id="phase-decode">Decode<br>Instruction</div>
+        <div class="cbox c-execute" id="phase-execute">Execute<br>Instruction</div>
+      </div>
+      <div class="explain" id="explain" aria-live="polite"></div>
+    </div>
+
+    <div class="card">
+      <h2>Step log</h2>
+      <ol class="log" id="log"></ol>
+    </div>
+
+    <div class="card">
+      <details>
+        <summary>Instruction set</summary>
+        <table class="isa">
+          <tr><th>Instruction</th><th>What it does</th></tr>
+          <tr><td>LDA 10</td><td>Load the number from address 10 into the accumulator</td></tr>
+          <tr><td>ADD 10</td><td>Add the number at address 10 to the accumulator</td></tr>
+          <tr><td>SUB 10</td><td>Subtract the number at address 10 from the accumulator</td></tr>
+          <tr><td>STA 10</td><td>Store the accumulator in address 10</td></tr>
+          <tr><td>INP</td><td>Get a number from the input device</td></tr>
+          <tr><td>OUT</td><td>Send the accumulator to the output device</td></tr>
+          <tr><td>BRA 3</td><td>Jump to address 3</td></tr>
+          <tr><td>BRZ 3</td><td>Jump to address 3 if the accumulator is zero</td></tr>
+          <tr><td>BRP 3</td><td>Jump to address 3 if the accumulator is zero or more</td></tr>
+          <tr><td>HLT</td><td>Stop the program</td></tr>
+        </table>
+        <p>Memory has 16 locations, with addresses 0 to 15.</p>
+      </details>
+    </div>
+
+    <div class="card">
+      <details>
+        <summary>Things to try</summary>
+        <ol>
+          <li>Load <i>Add two numbers stored in memory</i>. Predict what will appear on the output device, then run it to check.</li>
+          <li>Change address 1 from <code>ADD 11</code> to <code>SUB 11</code>. Predict the new output, then run it.</li>
+          <li>Count how many times something travels along the bus while the program runs. Which stage uses the bus every time?</li>
+          <li>Change address 4 from <code>HLT</code> to <code>BRA 10</code>. Address 10 holds data. Predict what happens, then run it.</li>
+          <li>In <i>Add two inputs</i>, why is the first number stored in memory before the second one is read?</li>
+          <li>Choose <i>Blank memory</i> and write a program that inputs two numbers and outputs the first minus the second.</li>
+        </ol>
+      </details>
+    </div>
+
+  </div>
+</div>
+
+<!-- ================= REVISION AND EXAM PRACTICE ================= -->
+<section class="revision">
+
+  <div class="card">
+    <h2>Revision notes</h2>
+
+    <h3>Von Neumann architecture</h3>
+    <p>Most computers follow the Von Neumann design. The CPU, memory, input devices and output devices are connected together. The CPU and memory are linked by a <b>bus</b>.</p>
+    <p>The key idea is the <b>stored program</b>: program instructions and data are kept together in the <b>same memory</b>.</p>
+
+    <h3>Parts of the CPU</h3>
+    <ul>
+      <li><b>Control unit (CU):</b> fetches instructions, works out what they mean (decodes them) and controls the other parts of the CPU.</li>
+      <li><b>Arithmetic/logic unit (ALU):</b> carries out calculations (add, subtract) and logic comparisons (for example, is a number zero?).</li>
+      <li><b>Registers:</b> small, very fast storage locations inside the CPU.</li>
+    </ul>
+
+    <h3>Registers in this simulator</h3>
+    <ul>
+      <li><b>Program counter (PC):</b> holds the <b>address</b> of the next instruction to be fetched. It goes up by 1 after each fetch.</li>
+      <li><b>Current instruction register:</b> holds the instruction that is being decoded and executed.</li>
+      <li><b>Accumulator (ACC):</b> holds the <b>data</b> being worked on, such as the result of a calculation from the ALU.</li>
+    </ul>
+
+    <h3>The fetch-decode-execute cycle</h3>
+    <ul>
+      <li><b>Fetch:</b> the control unit gets the next instruction from memory, using the address in the program counter. The instruction travels along the bus to the CPU. The program counter goes up by 1.</li>
+      <li><b>Decode:</b> the control unit works out what the instruction means.</li>
+      <li><b>Execute:</b> the CPU carries out the instruction. For example, the ALU does a calculation, or data is loaded from or stored in memory.</li>
+    </ul>
+    <p>The CPU repeats this cycle, one instruction at a time, until the program stops.</p>
+
+    <h3>The Von Neumann bottleneck</h3>
+    <p>Instructions and data travel along the <b>same bus</b>, so only one can move at a time. The CPU often has to wait for the bus, which limits how fast the computer can work.</p>
+  </div>
+
+  <div class="card">
+    <h2>Exam-style questions</h2>
+
+    <div class="q">
+      <div class="qtext"><b>1.</b> The CPU cycle carried out to process data and instructions has three steps. The first step, 'Fetch Instruction', has been completed for you. Complete the diagram by choosing the next <b>two</b> steps, labelled (a) and (b). <span class="marks">[2 marks]</span></div>
+      <div class="cycle" style="margin-top:10px">
+        <svg viewBox="0 0 330 160" aria-hidden="true">
+          <defs>
+            <marker id="head2" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="3.5" markerHeight="3.5" orient="auto">
+              <path d="M0,0 L10,5 L0,10 z" fill="#222"/>
+            </marker>
+          </defs>
+          <path d="M220,24 H275 V106" class="carrow" marker-end="url(#head2)"/>
+          <path d="M220,132 H112" class="carrow" marker-end="url(#head2)"/>
+          <path d="M55,108 V24 H108" class="carrow" marker-end="url(#head2)"/>
+        </svg>
+        <div class="cbox c-fetch">Fetch<br>Instruction</div>
+        <div class="cbox c-decode">
+          <div><span class="lbl">(a)</span> <select id="q1a" aria-label="Step (a)">
+            <option value="">Choose...</option><option>Store</option><option>Decode</option><option>Output</option><option>Execute</option><option>Calculate</option>
+          </select></div>
+          Instruction
+        </div>
+        <div class="cbox c-execute">
+          <div><span class="lbl">(b)</span> <select id="q1b" aria-label="Step (b)">
+            <option value="">Choose...</option><option>Store</option><option>Decode</option><option>Output</option><option>Execute</option><option>Calculate</option>
+          </select></div>
+          Instruction
+        </div>
+      </div>
+      <div class="check-row">
+        <button type="button" id="q1-check">Check</button>
+        <span class="feedback" id="q1-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="q">
+      <div class="qtext"><b>2.</b> The CPU contains a number of registers, including the Program Counter and the Accumulator. Explain <b>one</b> difference between these two registers. <span class="marks">[3 marks]</span></div>
+      <details><summary>Show answer</summary><div>The <b>Program Counter</b> holds the <b>address</b> of the next instruction to be fetched from memory. The <b>Accumulator</b> holds the <b>data</b> being worked on, such as the result of a calculation done by the ALU.<br><i>Or:</i> the Program Counter goes up by 1 after every fetch, but the Accumulator only changes when an instruction loads, inputs or calculates a value.</div></details>
+    </div>
+
+    <div class="q">
+      <div class="qtext"><b>3.</b> Name the part of the CPU that carries out calculations and comparisons. <span class="marks">[1 mark]</span></div>
+      <details><summary>Show answer</summary><div>The Arithmetic/Logic Unit (ALU).</div></details>
+    </div>
+
+    <div class="q">
+      <div class="qtext"><b>4.</b> Describe the role of the control unit in the CPU. <span class="marks">[2 marks]</span></div>
+      <details><summary>Show answer</summary><div>It fetches and decodes instructions (works out what each one means). It controls and coordinates the other parts of the computer, such as the ALU, memory and input/output devices.</div></details>
+    </div>
+
+    <div class="q">
+      <div class="qtext"><b>5.</b> In a Von Neumann computer, where are the program's instructions stored? <span class="marks">[1 mark]</span></div>
+      <details><summary>Show answer</summary><div>In main memory, in the same memory as the data.</div></details>
+    </div>
+
+    <div class="q">
+      <div class="qtext"><b>6.</b> What happens to the Program Counter during the fetch step? Explain why. <span class="marks">[2 marks]</span></div>
+      <details><summary>Show answer</summary><div>It goes up by 1 (it is incremented). This is so it points to the address of the next instruction, ready for the next fetch.</div></details>
+    </div>
+
+    <div class="q">
+      <div class="qtext"><b>7.</b> Explain what is meant by the 'Von Neumann bottleneck'. <span class="marks">[3 marks]</span></div>
+      <details><summary>Show answer</summary><div>Instructions and data are stored in the same memory and share one bus. Only one item can travel along the bus at a time, so the CPU has to wait for instructions and data to arrive. This limits how fast the CPU can work.</div></details>
+    </div>
+
+    <div class="q">
+      <div class="qtext"><b>8.</b> Give one example of an input device and one example of an output device. <span class="marks">[2 marks]</span></div>
+      <details><summary>Show answer</summary><div>Input: keyboard, mouse, microphone, touchscreen, scanner.<br>Output: monitor, printer, speaker, headphones.</div></details>
+    </div>
+
+    <div class="q">
+      <div class="qtext"><b>9.</b> <span class="sim-tag">Use the simulator</span> Load <i>Add two numbers stored in memory</i> and step through it.<br>(i) How many times does the CPU go through the fetch-decode-execute cycle?<br>(ii) What number is stored in address 12 when the program finishes? <span class="marks">[2 marks]</span></div>
+      <details><summary>Show answer</summary><div>(i) 5 times, once for each instruction: LDA, ADD, STA, OUT and HLT.<br>(ii) 12, because 7 + 5 = 12.</div></details>
+    </div>
+
+    <div class="q">
+      <div class="qtext"><b>10.</b> <span class="sim-tag">Use the simulator</span> Load <i>Countdown</i> and run it with the input 3. The instruction at address 4 is <code>BRA 1</code>. Explain how this instruction makes the program repeat. <span class="marks">[2 marks]</span></div>
+      <details><summary>Show answer</summary><div><code>BRA 1</code> sets the Program Counter to 1. So the next fetch gets the instruction at address 1 again instead of address 5, and the instructions from address 1 onwards repeat.</div></details>
+    </div>
+  </div>
+
+</section>
+
+<footer class="version">
+  <p>© 2026 Jim Finn · MIT Licence · Version <span id="sim-version">1.0</span> · Last updated 9 December 2026</p>
+</footer>
+
+<script>
+  // Exam question 1: check the cycle diagram answers
+  document.getElementById("q1-check").addEventListener("click", () => {
+    const a = document.getElementById("q1a").value;
+    const b = document.getElementById("q1b").value;
+    const fb = document.getElementById("q1-feedback");
+    if (!a || !b) {
+      fb.textContent = "Choose an answer for both (a) and (b).";
+      fb.className = "feedback wrong";
+    } else if (a === "Decode" && b === "Execute") {
+      fb.textContent = "Correct! Fetch, then Decode, then Execute.";
+      fb.className = "feedback right";
+    } else {
+      const right = (a === "Decode") + (b === "Execute");
+      fb.textContent = `${right} out of 2 correct. Watch the cycle diagram in the simulator and try again.`;
+      fb.className = "feedback wrong";
+    }
+  });
+</script>
+
+<script>
+(() => {
+  "use strict";
+
+  // ---------------- Programs (address: contents) ----------------
+  const PROGRAMS = {
+    memadd: {
+      name: "Add two numbers stored in memory",
+      desc: "Adds the numbers in addresses 10 and 11, stores the answer in address 12 and outputs it.",
+      mem: { 0: "LDA 10", 1: "ADD 11", 2: "STA 12", 3: "OUT", 4: "HLT", 10: "7", 11: "5" }
+    },
+    inadd: {
+      name: "Add two inputs",
+      desc: "Asks for two numbers, adds them and outputs the total.",
+      mem: { 0: "INP", 1: "STA 15", 2: "INP", 3: "ADD 15", 4: "OUT", 5: "HLT" }
+    },
+    countdown: {
+      name: "Countdown (uses a loop)",
+      desc: "Asks for a positive number and counts down to 0. Uses a loop.",
+      mem: { 0: "INP", 1: "OUT", 2: "SUB 15", 3: "BRZ 5", 4: "BRA 1", 5: "OUT", 6: "HLT", 15: "1" }
+    },
+    larger: {
+      name: "Output the larger of two inputs",
+      desc: "Asks for two numbers and outputs the larger one.",
+      mem: { 0: "INP", 1: "STA 14", 2: "INP", 3: "STA 15", 4: "SUB 14", 5: "BRP 8", 6: "LDA 14", 7: "BRA 9", 8: "LDA 15", 9: "OUT", 10: "HLT" }
+    },
+    blank: {
+      name: "Blank memory (write your own)",
+      desc: "Memory is empty. Click the cells to type in your own program.",
+      mem: {}
+    }
+  };
+
+  const MEM_SIZE = 16;
+  const SPEEDS = [1700, 1150, 750, 420, 180];
+  const STEP_LIMIT = 200;   // pause Run after this many instructions
+  const WITH_ADDR = ["LDA", "ADD", "SUB", "STA", "BRA", "BRZ", "BRP"];
+  const NO_ADDR = ["INP", "OUT", "HLT"];
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const val = x => (typeof x === "function" ? x() : x);
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ---------------- State ----------------
+  // A memory cell is either an instruction {ins: "LDA", addr: 10} or data {num: 7}
+  let mem, reg, prevReg, queue, halted, running, busy, waiting, resumeMode;
+  let inputQueue, outputs, cycle, cuText, aluText, errorMsg, pending;
+  let setupMem, edited;   // memory as set up before running (with the student's edits)
+  let started, limitAt, cellError;
+
+  const stage = $("stage");
+  const token = $("token");
+  const programSel = $("program");
+
+  // ---------------- Instructions ----------------
+  function parseCell(text) {
+    const t = text.trim().toUpperCase().replace(/\s+/g, " ");
+    if (t === "") return { num: 0 };
+    if (/^-?\d+$/.test(t)) {
+      const n = parseInt(t, 10);
+      return n >= -999 && n <= 999 ? { num: n } : null;
+    }
+    if (NO_ADDR.includes(t)) return { ins: t, addr: null };
+    const m = t.match(/^([A-Z]{3}) (\d+)$/);
+    if (m && WITH_ADDR.includes(m[1])) {
+      const a = parseInt(m[2], 10);
+      return a < MEM_SIZE ? { ins: m[1], addr: a } : null;
+    }
+    return null;
+  }
+
+  function cellProblem(text) {
+    const t = text.trim().toUpperCase().replace(/\s+/g, " ");
+    const word = t.split(" ")[0];
+    if (/^-?\d+$/.test(t)) return "numbers must be whole numbers from -999 to 999";
+    if (/^[A-Z]{3} \d+$/.test(t) && WITH_ADDR.includes(word)) return `memory only has addresses 0 to ${MEM_SIZE - 1}`;
+    if (WITH_ADDR.includes(t)) return `${t} needs an address after it, such as <code>${t} 10</code>`;
+    if (NO_ADDR.includes(word)) return `${word} does not take an address. Type just <code>${word}</code>`;
+    return "it is not an instruction or a number. Use an instruction from the <b>Instruction set</b>, such as <code>LDA 10</code>, or a whole number from -999 to 999";
+  }
+
+  const show = c => (c.ins ? (c.addr === null ? c.ins : `${c.ins} ${c.addr}`) : String(c.num));
+
+  function meaning(c) {
+    const a = c.addr;
+    return {
+      LDA: `load the number from address ${a} into the accumulator`,
+      ADD: `add the number at address ${a} to the accumulator`,
+      SUB: `subtract the number at address ${a} from the accumulator`,
+      STA: `store the accumulator in address ${a}`,
+      BRA: `jump to address ${a}`,
+      BRZ: `jump to address ${a} if the accumulator is zero`,
+      BRP: `jump to address ${a} if the accumulator is zero or more`,
+      INP: "get a number from the input device",
+      OUT: "send the accumulator to the output device",
+      HLT: "stop the program"
+    }[c.ins];
+  }
+
+  function fail(msg) { halted = true; errorMsg = msg; return "error"; }
+
+  // ---------------- Steps ----------------
+  // Each step: phase, hl (parts to highlight), act() (changes state),
+  // move {from, to, via, label} (token animation), text (explanation), short (log entry)
+
+  function fetchSteps() {
+    let addr = 0;
+    return [
+      {
+        phase: "fetch",
+        short: () => `Ask memory for address ${addr}`,
+        hl: () => ["cu", "reg-PC", "bus", "cell-" + addr],
+        act() {
+          if (reg.PC >= MEM_SIZE) return fail("The program counter has gone past the last memory address. The program needs a HLT instruction.");
+          addr = reg.PC;
+          cuText = "Fetching";
+        },
+        move: () => ({ from: "reg-PC", to: "cell-" + addr, via: "bus-down", label: addr }),
+        text: () => `<b>Fetch:</b> the program counter says the next instruction is at address <b>${addr}</b>. The Control Unit asks memory for it.`
+      },
+      {
+        phase: "fetch",
+        short: () => `Instruction ${reg.CIR} arrives`,
+        hl: () => ["cell-" + addr, "bus", "reg-CIR", "reg-PC"],
+        act() {
+          reg.CIR = show(mem[addr]);
+          reg.PC = addr + 1;
+        },
+        move: () => ({ from: "cell-" + addr, to: "reg-CIR", via: "bus-up", label: reg.CIR }),
+        text: () => `<b>${reg.CIR}</b> travels along the bus into the CPU. The program counter goes up to <b>${reg.PC}</b>, ready for next time.`
+      },
+      {
+        phase: "decode",
+        short: () => `Decode ${reg.CIR}`,
+        hl: ["reg-CIR", "cu"],
+        act() {
+          const c = mem[addr];
+          if (!c.ins) {
+            cuText = `${c.num} is not an instruction`;
+            return fail(`<b>Decode:</b> the CPU tried to run <b>${c.num}</b> as an instruction, but it is data. Instructions and data share the same memory, so the CPU cannot tell them apart.`);
+          }
+          cuText = `${show(c)}: ${meaning(c)}`;
+          queue.push(...executeSteps(c));
+        },
+        move: { from: "reg-CIR", to: "cu", label: () => reg.CIR },
+        text: () => `<b>Decode:</b> the Control Unit works out what <b>${reg.CIR}</b> means: ${meaning(mem[addr]) || ""}.`
+      }
+    ];
+  }
+
+  function readNumber(a) {
+    const c = mem[a];
+    if (c.ins) { fail(`Address ${a} holds an instruction (${show(c)}), not a number.`); return null; }
+    return c.num;
+  }
+
+  function executeSteps(c) {
+    const a = c.addr;
+    switch (c.ins) {
+      case "LDA":
+        return [{
+          phase: "execute",
+          short: () => `Load ${reg.ACC} from address ${a}`,
+          hl: ["cu", "cell-" + a, "bus", "reg-ACC"],
+          act() { const n = readNumber(a); if (n === null) return "error"; reg.ACC = n; },
+          move: { from: "cell-" + a, to: "reg-ACC", via: "bus-up", label: () => reg.ACC },
+          text: () => `<b>Execute:</b> the number at address ${a} (<b>${reg.ACC}</b>) travels along the bus into the accumulator.`
+        }];
+
+      case "ADD":
+      case "SUB": {
+        const sym = c.ins === "ADD" ? "+" : "-";
+        let before = 0, n = 0;
+        return [
+          {
+            phase: "execute",
+            short: () => `Get ${n} from address ${a}`,
+            hl: ["cu", "cell-" + a, "bus", "alu"],
+            act() { n = readNumber(a); if (n === null) return "error"; },
+            move: { from: "cell-" + a, to: "alu", via: "bus-up", label: () => n },
+            text: () => `<b>Execute:</b> the number at address ${a} (<b>${n}</b>) travels along the bus to the ALU.`
+          },
+          {
+            phase: "execute",
+            short: () => `ALU: ${before} ${sym} ${n} = ${reg.ACC}`,
+            hl: ["alu", "reg-ACC"],
+            act() {
+              before = reg.ACC;
+              reg.ACC = c.ins === "ADD" ? before + n : before - n;
+              aluText = `${before} ${sym} ${n} = ${reg.ACC}`;
+            },
+            move: { from: "alu", to: "reg-ACC", label: () => reg.ACC },
+            text: () => `The ALU works out <b>${before} ${sym} ${n} = ${reg.ACC}</b>. The answer goes into the accumulator.`
+          }
+        ];
+      }
+
+      case "STA":
+        return [{
+          phase: "execute",
+          short: () => `Store ${reg.ACC} in address ${a}`,
+          hl: ["cu", "reg-ACC", "bus", "cell-" + a],
+          act() { pending = reg.ACC; },
+          move: { from: "reg-ACC", to: "cell-" + a, via: "bus-down", label: () => reg.ACC },
+          after() { mem[a] = { num: pending }; },
+          text: () => `<b>Execute:</b> the accumulator's value (<b>${reg.ACC}</b>) travels along the bus and is stored in address <b>${a}</b>.`
+        }];
+
+      case "INP":
+        return [{
+          phase: "execute",
+          short: () => `Input ${reg.ACC}`,
+          hl: ["input-dev", "reg-ACC", "cu"],
+          act() {
+            if (!inputQueue.length) return "wait";
+            reg.ACC = inputQueue.shift();
+          },
+          move: { from: "input-dev", to: "reg-ACC", label: () => reg.ACC },
+          text: () => `<b>Execute:</b> the number <b>${reg.ACC}</b> comes from the input device into the accumulator.`
+        }];
+
+      case "OUT":
+        return [{
+          phase: "execute",
+          short: () => `Output ${reg.ACC}`,
+          hl: ["reg-ACC", "output-dev", "cu"],
+          act() {},
+          move: { from: "reg-ACC", to: "output-dev", label: () => reg.ACC },
+          after() { outputs.push(reg.ACC); },
+          text: () => `<b>Execute:</b> the accumulator's value (<b>${reg.ACC}</b>) is sent to the output device.`
+        }];
+
+      case "BRA":
+        return [{
+          phase: "execute",
+          short: `Jump to ${a}`,
+          hl: ["cu", "reg-PC"],
+          act() { reg.PC = a; },
+          move: { from: "cu", to: "reg-PC", label: a },
+          text: `<b>Execute:</b> the program counter is set to <b>${a}</b>, so the next instruction comes from address ${a}. This is how loops work.`
+        }];
+
+      case "BRZ":
+      case "BRP": {
+        let taken = false;
+        const question = c.ins === "BRZ" ? "zero" : "zero or more";
+        return [{
+          phase: "execute",
+          short: () => (taken ? `${reg.ACC} is ${question}: jump to ${a}` : `Not ${question}: no jump`),
+          hl: () => (taken ? ["alu", "reg-ACC", "reg-PC"] : ["alu", "reg-ACC"]),
+          act() {
+            taken = c.ins === "BRZ" ? reg.ACC === 0 : reg.ACC >= 0;
+            aluText = `Is ${reg.ACC} ${question}? ${taken ? "Yes" : "No"}`;
+            if (taken) reg.PC = a;
+          },
+          move: () => (taken ? { from: "alu", to: "reg-PC", label: a } : null),
+          text: () => taken
+            ? `<b>Execute:</b> the ALU checks: is <b>${reg.ACC}</b> ${question}? <b>Yes</b>, so the CPU jumps to address ${a}.`
+            : `<b>Execute:</b> the ALU checks: is <b>${reg.ACC}</b> ${question}? <b>No</b>, so the CPU carries on to the next instruction.`
+        }];
+      }
+
+      case "HLT":
+        return [{
+          phase: "execute",
+          short: "Stop",
+          hl: ["cu"],
+          act() { halted = true; cuText = "Stopped"; },
+          move: null,
+          kind: "done",
+          after() { log("", `Program stopped. Output: ${outputs.length ? outputs.join(", ") : "none"}`, "end"); },
+          text: () => `<b>HLT:</b> the program stops after ${cycle} instruction${cycle === 1 ? "" : "s"}. ` +
+            (outputs.length ? `The output device shows <b>${outputs.join(", ")}</b>. ` : "Nothing was sent to the output device. ") +
+            "Press <b>Reset</b> to run it again, or <b>Reload example</b> to go back to the original program."
+        }];
+    }
+    return [];
+  }
+
+  // ---------------- Rendering ----------------
+  function buildMemory() {
+    const grid = $("mem-grid");
+    grid.innerHTML = "";
+    for (let i = 0; i < MEM_SIZE; i++) {
+      const cell = document.createElement("div");
+      cell.className = "cell";
+      cell.id = "cell-" + i;
+      cell.innerHTML = `<span class="addr">${i}</span><input type="text" aria-label="Memory address ${i}" spellcheck="false" autocomplete="off">`;
+      const input = cell.querySelector("input");
+      input.addEventListener("change", () => {
+        const c = parseCell(input.value);
+        if (c === null) {
+          cellError = `Address ${i}: <code>${esc(input.value.trim())}</code> was not saved because ${cellProblem(input.value)}.`;
+          input.classList.add("bad");
+          setTimeout(() => input.classList.remove("bad"), 900);
+        } else {
+          mem[i] = c;
+          setupMem[i] = { ...c };
+          edited = true;
+          cellError = null;
+        }
+        renderMemory(true);
+        renderMsgs();
+      });
+      input.addEventListener("keydown", e => {
+        // Enter saves and moves to the next cell; up and down arrows move a row.
+        const go = { Enter: 1, ArrowDown: 8, ArrowUp: -8 }[e.key];
+        if (!go) return;
+        e.preventDefault();
+        const next = $("cell-" + (i + go));
+        if (next) next.querySelector("input").focus(); else input.blur();
+      });
+      grid.appendChild(cell);
+    }
+  }
+
+  function renderMemory(force) {
+    for (let i = 0; i < MEM_SIZE; i++) {
+      const cell = $("cell-" + i);
+      const input = cell.querySelector("input");
+      if (force || document.activeElement !== input) input.value = show(mem[i]);
+      input.classList.toggle("ins", !!mem[i].ins);
+      cell.title = mem[i].ins ? `Instruction: ${meaning(mem[i])}` : "Data";
+      const here = reg.PC === i && !halted;
+      cell.classList.toggle("pc-here", here);
+      let tag = cell.querySelector(".pc-tag");
+      if (here && !tag) {
+        tag = document.createElement("span");
+        tag.className = "pc-tag";
+        tag.textContent = "PC";
+        cell.appendChild(tag);
+      } else if (!here && tag) {
+        tag.remove();
+      }
+    }
+  }
+
+  function renderRegisters() {
+    for (const r of Object.keys(reg)) {
+      $("v-" + r).textContent = reg[r];
+      if (prevReg && prevReg[r] !== reg[r]) {
+        const el = $("reg-" + r);
+        el.classList.remove("flash");
+        void el.offsetWidth;
+        el.classList.add("flash");
+      }
+    }
+    prevReg = { ...reg };
+  }
+
+  function renderMsgs() {
+    const msgs = [];
+    if (cellError) msgs.push(`<li class="err">${cellError}</li>`);
+    const ins = setupMem.filter(c => c.ins);
+    if (!ins.length) msgs.push(`<li class="warn">Memory has no instructions yet. Click address 0 and type the first instruction of your program.</li>`);
+    else if (!ins.some(c => c.ins === "HLT")) msgs.push(`<li class="warn">There is no <code>HLT</code> instruction. Without one, the CPU will carry on past the end of your program.</li>`);
+    $("mem-msgs").innerHTML = msgs.join("");
+  }
+
+  function renderUnits() {
+    $("cu-text").textContent = cuText;
+    $("alu-text").textContent = aluText;
+  }
+
+  function renderIO() {
+    $("in-queue").textContent = inputQueue.length ? "Queued: " + inputQueue.join(", ") : "Nothing queued";
+    const screen = $("screen");
+    screen.innerHTML = outputs.map(o => `<div>${o}</div>`).join("");
+    screen.scrollTop = screen.scrollHeight;
+  }
+
+  function renderAll() {
+    renderRegisters();
+    renderMemory();
+    renderUnits();
+    renderIO();
+    updateButtons();
+  }
+
+  function updateButtons() {
+    const locked = busy || running;
+    $("btn-step").disabled = locked || halted;
+    $("btn-instr").disabled = locked || halted;
+    $("btn-run").disabled = halted || (busy && !running);
+    $("btn-run").textContent = running ? "Pause" : "Run";
+    programSel.disabled = running;
+    document.querySelectorAll(".cell input").forEach(i => { i.disabled = locked || started; });
+    $("diagram-card").classList.toggle("locked", started);
+    $("mem-hint").innerHTML = started
+      ? "The program has started, so only the CPU can change memory now. Press <b>Reset</b> to change memory."
+      : "Click a memory cell to change it. Type an instruction (for example <code>LDA 10</code> or <code>OUT</code>) or a number, then press Enter to move to the next cell.";
+  }
+
+  function highlight(ids) {
+    document.querySelectorAll(".active").forEach(el => el.classList.remove("active"));
+    (ids || []).forEach(id => { const el = $(id); if (el) el.classList.add("active"); });
+  }
+
+  function setPhase(p) {
+    ["fetch", "decode", "execute"].forEach(name => $("phase-" + name).classList.toggle("on", name === p));
+  }
+
+  function explain(html, kind) {
+    const el = $("explain");
+    el.innerHTML = html;
+    el.className = "explain" + (kind ? " " + kind : "");
+  }
+
+  function log(phase, text, cls) {
+    const li = document.createElement("li");
+    if (cls) li.className = cls;
+    li.innerHTML = phase ? `<span class="ph">${phase}</span>${text}` : text;
+    const ol = $("log");
+    ol.appendChild(li);
+    while (ol.children.length > 600) ol.removeChild(ol.firstChild);
+    ol.scrollTop = ol.scrollHeight;
+  }
+
+  // ---------------- Animation ----------------
+  function animMs() { return reducedMotion ? 60 : SPEEDS[$("speed").value - 1]; }
+  function pauseMs() { return SPEEDS[$("speed").value - 1]; }
+
+  function centre(id) {
+    const r = $(id).getBoundingClientRect();
+    const s = stage.getBoundingClientRect();
+    return { x: r.left - s.left + r.width / 2, y: r.top - s.top + r.height / 2 };
+  }
+
+  async function animateToken(from, to, via, label) {
+    const pts = [centre(from)];
+    if (via) pts.push(centre(via));
+    pts.push(centre(to));
+    token.textContent = label;
+    token.style.display = "block";
+    const w = token.offsetWidth, h = token.offsetHeight;
+    const frames = pts.map(p => ({ transform: `translate(${p.x - w / 2}px, ${p.y - h / 2}px)` }));
+    const ms = animMs();
+    const anim = token.animate(frames, { duration: ms, easing: "ease-in-out", fill: "forwards" });
+    // The timeout stops the simulator stalling if the browser pauses animations (e.g. a background tab)
+    try { await Promise.race([anim.finished, sleep(ms + 150)]); } catch (e) { /* cancelled by reset */ }
+    anim.cancel();
+    token.style.display = "none";
+  }
+
+  // ---------------- Execution ----------------
+  async function step() {
+    if (busy || halted) return false;
+    if (!started) { started = true; cellError = null; renderMsgs(); updateButtons(); }
+    if (!queue.length) {
+      queue = fetchSteps();
+      cycle++;
+      log("", `Instruction ${cycle}`, "cyc");
+    }
+    const s = queue[0];
+    const result = s.act ? s.act() : undefined;
+
+    if (result === "wait") {
+      waiting = true;
+      setPhase(s.phase);
+      highlight(["input-dev"]);
+      cuText = "Waiting for input";
+      renderUnits();
+      explain("The CPU is <b>waiting for input</b>. Type a number into the input device and press <b>Enter</b>.", "wait");
+      $("in-val").focus();
+      updateButtons();
+      return false;
+    }
+
+    queue.shift();
+
+    if (result === "error") {
+      setPhase(s.phase);
+      highlight(["cu"]);
+      explain(errorMsg, "error");
+      log(s.phase, "Error: CPU stopped");
+      renderAll();
+      return false;
+    }
+
+    setPhase(s.phase);
+    highlight(val(s.hl));
+    renderUnits();
+    explain(val(s.text), s.kind);
+    log(s.phase, val(s.short));
+
+    busy = true;
+    updateButtons();
+    const mv = val(s.move);
+    if (mv) await animateToken(val(mv.from), val(mv.to), mv.via, val(mv.label));
+    if (s.after) s.after();
+    busy = false;
+    renderAll();
+    return !halted;
+  }
+
+  async function run() {
+    if (running) { running = false; updateButtons(); return; }
+    running = true;
+    updateButtons();
+    while (running) {
+      const ok = await step();
+      if (!ok) { if (waiting) resumeMode = "run"; break; }
+      if (!queue.length && cycle >= limitAt) {
+        limitAt += STEP_LIMIT;
+        explain(`The CPU has carried out ${cycle} instructions and the program still hasn't stopped. It might be in a loop that never ends. ` +
+          "Press <b>Run</b> to let it carry on, or <b>Reset</b> to start again.", "error");
+        break;
+      }
+      await sleep(pauseMs() * 0.5);
+    }
+    running = false;
+    updateButtons();
+  }
+
+  async function stepInstruction() {
+    running = true;
+    updateButtons();
+    let ok;
+    do {
+      ok = await step();
+      if (ok && queue.length) await sleep(pauseMs() * 0.3);
+    } while (ok && queue.length && running);
+    if (!ok && waiting) resumeMode = "instr";
+    running = false;
+    updateButtons();
+  }
+
+  function submitInput() {
+    const field = $("in-val");
+    const raw = field.value.trim();
+    if (!/^-?\d+$/.test(raw)) { field.focus(); return; }
+    inputQueue.push(Math.max(-999, Math.min(999, parseInt(raw, 10))));
+    field.value = "";
+    renderIO();
+    if (waiting && !busy) {
+      waiting = false;
+      const mode = resumeMode;
+      resumeMode = null;
+      if (mode === "run") run();
+      else if (mode === "instr") stepInstruction();
+      else step();
+    }
+  }
+
+  function reload() {
+    // Put memory back to the example exactly as it was loaded.
+    const p = PROGRAMS[programSel.value];
+    setupMem = Array.from({ length: MEM_SIZE }, (_, i) => (p.mem[i] ? parseCell(p.mem[i]) : { num: 0 }));
+    edited = false;
+    reset();
+  }
+
+  function reset() {
+    // Go back to the start of the run, keeping the student's edits to memory.
+    running = false;
+    token.getAnimations().forEach(a => a.cancel());
+    token.style.display = "none";
+    const p = PROGRAMS[programSel.value];
+    mem = setupMem.map(c => ({ ...c }));
+    reg = { PC: 0, CIR: "", ACC: 0 };
+    prevReg = null;
+    queue = [];
+    halted = false; busy = false; waiting = false; resumeMode = null;
+    started = false; limitAt = STEP_LIMIT; cellError = null;
+    inputQueue = []; outputs = []; cycle = 0;
+    cuText = "Ready"; aluText = "Idle"; errorMsg = "";
+    $("prog-desc").textContent = p.desc;
+    $("log").innerHTML = "";
+    setPhase(null);
+    highlight([]);
+    explain("Press <b>Step</b> to go one step at a time, or <b>Run</b> to run the whole program.");
+    renderMemory(true);
+    renderMsgs();
+    renderAll();
+  }
+
+  // ---------------- Wiring ----------------
+  for (const [key, p] of Object.entries(PROGRAMS)) {
+    const opt = document.createElement("option");
+    opt.value = key;
+    opt.textContent = p.name;
+    programSel.appendChild(opt);
+  }
+  programSel.addEventListener("change", reload);
+  $("btn-step").addEventListener("click", () => { resumeMode = null; step(); });
+  $("btn-instr").addEventListener("click", stepInstruction);
+  $("btn-run").addEventListener("click", run);
+  $("btn-reset").addEventListener("click", reset);
+  $("btn-reload").addEventListener("click", () => {
+    if (edited && !confirm("Reload the example? Your changes to memory will be lost.")) return;
+    reload();
+  });
+  $("in-btn").addEventListener("click", submitInput);
+  $("in-val").addEventListener("keydown", e => { if (e.key === "Enter") submitInput(); });
+
+  buildMemory();
+  reload();
+})();
+</script>
+</body>
+</html>
