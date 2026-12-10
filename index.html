@@ -4,12 +4,6 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>The Practical Teacher Toolkit</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
     <script src="https://cdn.tailwindcss.com?plugins=typography,forms"></script>
     <script>
       tailwind.config = {
@@ -212,8 +206,9 @@
                   <p class="tt-section-heading">For teachers</p>
                   <h2 class="text-3xl font-semibold text-dark">Teacher tools</h2>
                   <p class="text-slate-600">
-                    <strong class="text-dark">Data stays in your browser.</strong> Nothing is uploaded to any
-                    third party, so the tools are GDPR compliant and safe to use with student information.
+                    <strong class="text-dark">Data stays in your browser.</strong> Student information is never
+                    uploaded to this site or any third party. See <button type="button" data-privacy-open class="text-primary underline hover:no-underline">Privacy &amp; cookies</button>
+                    for details.
                   </p>
                 </div>
 
@@ -413,35 +408,6 @@
             <p data-classlist-status class="text-xs text-slate-400 min-h-[1.25rem]"></p>
           </section>
         </div>
-      </div>
-    </div>
-    <div
-      data-cookie-banner
-      class="hidden fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200 bg-white px-4 py-4 shadow-[0_-4px_20px_rgba(15,23,42,0.08)]"
-      role="dialog"
-      aria-labelledby="cookie-banner-title"
-      aria-describedby="cookie-banner-desc"
-    >
-      <div class="max-w-6xl mx-auto flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div class="flex-1">
-          <h2 id="cookie-banner-title" class="text-sm font-semibold text-dark">Cookies & local storage</h2>
-          <p id="cookie-banner-desc" class="text-sm text-slate-600 mt-0.5">
-            This site uses local storage (not cookies) to save your preferences—theme, class lists,
-            timer duration—on your device. Third-party resources (Tailwind CDN, Google Fonts) load
-            from external servers. No tracking cookies or analytics are used. By continuing, you
-            accept this use. Your data remains in your browser and is not uploaded to any third
-            party. See our
-            <a href="https://github.com/JFinnTeacher/Teacher-Toolkit" class="text-primary underline hover:no-underline">GitHub repository</a>
-            for full details.
-          </p>
-        </div>
-        <button
-          type="button"
-          data-cookie-accept
-          class="shrink-0 rounded-full bg-primary px-6 py-2 text-sm font-semibold text-white shadow-glow hover:opacity-90"
-        >
-          Accept
-        </button>
       </div>
     </div>
     <script src="./assets/js/site.js"></script>
