@@ -8,7 +8,7 @@ Use this file to maintain consistency when switching between machines or Cursor 
 
 **The Practical Teacher Toolkit** — A static site for teachers: classroom tools, admin tools, and subject-specific resources (Engineering, Computer Science). Hosted on GitHub Pages. Domain: **practical-teacher.com**.
 
-- All data stays in the browser (no server uploads). GDPR-compliant messaging throughout.
+- All data stays in the browser (no server uploads).
 - Tailwind CSS via CDN + shared `assets/css/base.css`. No build step.
 
 ---
@@ -85,8 +85,8 @@ content/
    - Managed via modal on index. Shared between Lollypop Questions and Student Questioning List.
    - Stored in `localStorage` under `teacherToolkit:classLists`.
 
-5. **GDPR / data privacy**
-   - Pages explain that data stays in the browser and nothing is uploaded to third parties. Cookie banner describes local storage and third-party resources (Tailwind CDN, Google Fonts).
+5. **Data privacy**
+   - Pages explain that data stays in the browser and nothing is uploaded to third parties. The privacy & cookies popup (built by `site.js`) describes local storage and third-party resources (GitHub Pages, Tailwind CDN, optional Google Fonts).
 
 ---
 

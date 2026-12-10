@@ -44,7 +44,7 @@ students. After a short intro, two side-by-side panels:
 - **Subject resources** (`#resources`, left, "For students & teachers"): one collapsible
   group per subject (Computer Science, Engineering)
 - **Teacher tools** (`#tools`, right, "For teachers"): collapsible Classroom and Admin
-  groups, plus the GDPR note, the class-lists button (`#class-lists`) and the saved count
+  groups, plus the data-stays-in-browser note, the class-lists button (`#class-lists`) and the saved count
   (`#classlist-count`, filled in by `site.js`)
 
 Each group is a `<details class="tt-collapse">`, **closed by default**. Inside: **at most 3
@@ -142,8 +142,17 @@ links/CTAs/tags. Don't reintroduce the old blue/orange or `rounded-full` pill lo
   `tools/timer.html`) rather than writing it from scratch.
 - **Every page wraps `<body>` content in the sheet frame** (`.tt-sheet` >
   `.tt-sheet-corner` + `.tt-ruler-top` + `.tt-ruler-left` + `.tt-sheet-content`) and
-  ends with a `.tt-title-block` footer before the cookie banner. Copy this shell
-  from an existing page rather than reconstructing it.
+  ends with a `.tt-title-block` footer. Copy this shell from an existing page rather
+  than reconstructing it.
+- **Privacy & cookies popup is built by `site.js`** (`initPrivacy`), not per-page markup.
+  It opens on first visit as a modal, adds a "Privacy & cookies" link under every
+  `.tt-title-block`, and any `[data-privacy-open]` element reopens it. Choices are stored in
+  `teacherToolkit:consent`; bump `CONSENT_VERSION` when the notice text changes, so everyone
+  is asked again. **Do not add Google Fonts `<link>` tags to pages.** Inter loads only after
+  "Accept all" (it sends IP addresses to Google); otherwise the system font is used. Any new
+  third-party service or localStorage key must be added to the notice. Don't mention GDPR or call the
+  tools "GDPR compliant" (the owner is not a registered data controller): just say that data
+  stays in the browser and is never uploaded.
 - All pages load Tailwind from CDN + `assets/css/base.css`
 - New tools go in `tools/`, new content under `content/<subject>/`
 - Use relative paths everywhere (site must work from repo root on GitHub Pages)
@@ -184,7 +193,7 @@ Current JSON-driven pages:
 ## Current focus / known gaps
 - `content/engineering/` has only one resource so far (resistor colour code) — needs more content
 - Class list management currently lives only on the landing page modal
-- Header/footer/cookie-banner markup is duplicated per page (no build step means no
+- Header/footer markup is duplicated per page (no build step means no
   shared partial) — copy drift is possible; keep pages in sync by hand when editing
   shared chrome
 

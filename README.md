@@ -1,6 +1,6 @@
 # The Practical Teacher Toolkit
 
-Tailwind-powered tools, resources, and content for teachers. Classroom tools, admin tools, and subject-specific resources for Engineering and Computer Science. All data stays in the browser—GDPR compliant, no server uploads. Domain: **practical-teacher.com**.
+Tailwind-powered tools, resources, and content for teachers. Classroom tools, admin tools, and subject-specific resources for Engineering and Computer Science. All data stays in the browser—no server uploads. Domain: **practical-teacher.com**.
 
 ## Current status
 
