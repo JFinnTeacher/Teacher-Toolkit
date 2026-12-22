@@ -7,7 +7,7 @@ Tailwind-powered tools, resources, and content for teachers. Classroom tools, ad
 | Area | Status |
 |------|--------|
 | **Classroom tools** | 3 tools: Countdown Timer, Lollypop Questions, Student Questioning List |
-| **Admin tools** | 1 tool: Exam Feedback Generator (with in-browser comment bank builder) |
+| **Admin tools** | 2 tools: Exam Feedback Generator (with in-browser comment bank builder), Spreadsheet Anonymiser |
 | **Resources** | Engineering and Computer Science placeholder pages ("Coming soon") |
 | **Class lists** | Shared across Lollypop Questions and Student Questioning List; count shown on index |
 | **Design** | "Drawing sheet" visual system — whiteprint (light) / blueprint (dark) theme, mono+serif+sans type, coordinate-ruler page frame, engineering title-block footer. Tailwind CDN + `base.css`; dark mode; cookie banner |
@@ -24,14 +24,17 @@ assets/
     ├── timer.js
     ├── lollypopQuestions.js
     ├── studentList.js
-    └── feedbackGenerator.js
+    ├── feedbackGenerator.js
+    ├── spreadsheetAnonymiser.js
+    └── vendor/             # Saved copies of ExcelJS and JSZip (see vendor/README.md)
 tools/
 ├── classroom.html          # Classroom tools hub
 ├── admin.html              # Admin tools hub
 ├── timer.html
 ├── lollypop-questions.html
 ├── student-list.html
-└── feedback-generator.html
+├── feedback-generator.html
+└── spreadsheet-anonymiser.html
 content/
 ├── engineering/index.html      # Placeholder
 └── computer-science/           # Index, Useful Links (JSON-driven), Searches & Ordering in Python
@@ -50,6 +53,7 @@ The site is organized into **Tools** (Classroom hub, Admin hub) and **Resources*
 ### Admin tools (via `tools/admin.html`)
 
 - **Exam Feedback Generator** – Upload students CSV (name, gender, scores per element) and comment bank CSV (element, min/max marks, template). Generates one combined comment per student; download results as CSV. Optional **comment bank builder** on the same page: build comment bank in the browser (element, min/max marks, template), shortcode guide with Copy buttons, 620-character limit per template, download CSV or load into generator. Uses first name only for `{name}` placeholder.
+- **Spreadsheet Anonymiser** – Load .xlsx, .xlsm or .csv files and replace names and other personal details (emails, phone numbers, IDs, dates of birth) with numbered labels or made-up names. A person gets the same replacement in every file. Download anonymised copies (or a zip) and an optional key to reuse or reverse the replacements. Nothing is stored; data is cleared when the page is left. Also linked from the Computer Science index for students.
 
 Every page loads Tailwind via CDN plus `assets/css/base.css`; brand updates cascade across the site.
 
