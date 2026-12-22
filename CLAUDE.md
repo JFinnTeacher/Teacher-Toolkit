@@ -29,6 +29,8 @@ assets/
     vonNeumann.js       # Simulator script for the Von Neumann content page
     turingMachine.js    # Simulator script for the Turing machine content page
     resistorColourCode.js # Simulator script for the resistor colour code page (Engineering)
+    spreadsheetAnonymiser.js
+    vendor/             # Vendored third-party libraries (ExcelJS, JSZip); see vendor/README.md
 tools/                  # One HTML file per tool
 content/
   engineering/
@@ -60,6 +62,10 @@ Keep the `#resources`, `#tools` and `#class-lists` anchors: other pages link to 
 - **Lollypop Questions** — random responder/questioner pairs, refusal tracking
 - **Student Questioning List** — roster upload, cold-call randomiser, history log
 - **Feedback Generator** — CSV upload (students + comment bank), generates comments, download as CSV
+- **Spreadsheet Anonymiser** (Admin, also linked from the CS index under General for students)
+  — replaces names and personal details in .xlsx/.xlsm/.csv files, consistently across files;
+  numbered labels or made-up names; optional key file. Stores nothing: data is wiped on
+  `pagehide`. Uses the vendored ExcelJS and JSZip in `assets/js/vendor/`; page CSS scoped under `.sa`
 
 ## Computer Science content
 `content/computer-science/index.html` is the full list. It uses the same collapsible
@@ -159,7 +165,9 @@ links/CTAs/tags. Don't reintroduce the old blue/orange or `rounded-full` pill lo
 
 ## What to preserve
 - No build step — keep it zero-config
-- No external JS dependencies beyond Tailwind CDN
+- No external JS dependencies beyond Tailwind CDN. The one exception is libraries a tool
+  cannot work without (ExcelJS, JSZip): these are saved into `assets/js/vendor/`, never
+  loaded from a CDN, so no data or IP address goes to a third party
 - All processing in the browser — no data leaves the user's machine
 - Consistent nav and visual style across all pages
 

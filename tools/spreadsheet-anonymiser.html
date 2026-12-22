@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spreadsheet Anonymiser • The Practical Teacher Toolkit</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              primary: "rgb(var(--tt-primary-rgb) / <alpha-value>)",
+              accent: "rgb(var(--tt-primary-rgb) / <alpha-value>)",
+              dark: "rgb(var(--tt-ink-rgb) / <alpha-value>)",
+              slate: {
+                50: "rgb(var(--tt-slate-50-rgb) / <alpha-value>)",
+                100: "rgb(var(--tt-slate-100-rgb) / <alpha-value>)",
+                200: "rgb(var(--tt-slate-200-rgb) / <alpha-value>)",
+                300: "rgb(var(--tt-slate-300-rgb) / <alpha-value>)",
+                400: "rgb(var(--tt-slate-400-rgb) / <alpha-value>)",
+                500: "rgb(var(--tt-slate-500-rgb) / <alpha-value>)",
+                600: "rgb(var(--tt-slate-600-rgb) / <alpha-value>)",
+                700: "rgb(var(--tt-slate-700-rgb) / <alpha-value>)",
+                800: "rgb(var(--tt-slate-800-rgb) / <alpha-value>)",
+                900: "rgb(var(--tt-slate-900-rgb) / <alpha-value>)",
+              },
+            },
+            fontFamily: {
+              mono: ["Cascadia Code", "Consolas", "SFMono-Regular", "Menlo", "monospace"],
+              serif: ["Cambria", "Iowan Old Style", "Georgia", "serif"],
+            },
+            borderRadius: {
+              full: "0.5rem",
+              "3xl": "0.75rem",
+              "2xl": "0.625rem",
+            },
+            boxShadow: {
+              glow: "0 1px 2px rgba(20, 45, 69, 0.12)",
+            },
+          },
+        },
+      };
+    </script>
+    <link rel="stylesheet" href="../assets/css/base.css" />
+    <style>
+      /* ---------------------------------------------------------------
+         Spreadsheet anonymiser: page-specific styles, scoped to .sa.
+         All colours come from base.css tokens so light/dark both work.
+         Most of this markup is drawn by assets/js/spreadsheetAnonymiser.js.
+      --------------------------------------------------------------- */
+      .sa { color: var(--tt-color-ink); }
+      .sa [hidden] { display: none !important; }
+      .sa * { min-width: 0; }
+      .sa .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+      .sa .dim { color: var(--tt-color-ink-muted); font-size: 0.875rem; }
+      .sa p { max-width: 70ch; }
+
+      /* Buttons and the file pickers (a label wrapping a hidden input) */
+      .sa button,
+      .sa .pick {
+        display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+        min-height: 44px; padding: 8px 14px; cursor: pointer;
+        font-family: var(--tt-font-mono); font-size: 0.875rem; font-weight: 600;
+        border: 1px solid var(--tt-color-border-strong); border-radius: var(--tt-radius-md);
+        background: var(--tt-color-surface); color: var(--tt-color-ink);
+      }
+      .sa button:hover,
+      .sa .pick:hover { color: var(--tt-color-primary); border-color: var(--tt-color-primary); }
+      .sa .main { background: var(--tt-color-primary); border-color: var(--tt-color-primary); color: #fff; }
+      .sa .main:hover { color: #fff; opacity: 0.9; }
+      .sa button:disabled { opacity: 0.5; cursor: default; }
+      .sa button:disabled:hover { color: inherit; border-color: var(--tt-color-border-strong); }
+      .sa .main:disabled:hover { color: #fff; border-color: var(--tt-color-primary); }
+      .sa :focus-visible,
+      .sa .pick:focus-within { outline: 3px solid var(--tt-color-primary); outline-offset: 2px; }
+      .sa .vis { position: absolute; opacity: 0; width: 1px; height: 1px; }
+
+      .sa select,
+      .sa input[type="number"],
+      .sa input[type="text"] {
+        min-height: 44px; padding: 8px 12px; font-size: 0.95rem;
+        border: 1px solid var(--tt-color-border-strong); border-radius: var(--tt-radius-md);
+        background-color: var(--tt-color-surface); color: var(--tt-color-ink);
+      }
+      .sa select { padding-right: 2.5rem; }
+      .sa label.ck { display: flex; gap: 10px; align-items: center; min-height: 44px; }
+      .sa label.ck input { width: 20px; height: 20px; flex: none; color: var(--tt-color-primary); border-radius: 4px; }
+
+      /* Drop zone: the whole window accepts files, this box lights up */
+      .sa-drop { border: 2px dashed var(--tt-color-border-strong); border-radius: var(--tt-radius-lg); padding: 16px; }
+      body.over .sa-drop { border-color: var(--tt-color-primary); background: rgb(var(--tt-primary-rgb) / 0.08); }
+      .sa #msg:empty { display: none; }
+      .sa #msg { font-weight: 600; }
+
+      /* One panel per worksheet, with a preview table */
+      .sa .sheet {
+        background: var(--tt-color-surface); border: 1px solid var(--tt-color-border);
+        border-radius: var(--tt-radius-lg); margin: 0 0 18px; overflow: hidden;
+      }
+      .sa .sheet > .row { padding: 14px 16px; justify-content: space-between; }
+      .sa .sheet h2 { font-size: 1.25rem; font-weight: 600; overflow-wrap: anywhere; }
+      .sa .sheet.empty { padding: 28px 20px; }
+      .sa .sheet.empty p { margin: 8px 0 12px; }
+      .sa .sheet input[type="number"] { width: 76px; margin-left: 8px; }
+      .sa .scroll { overflow-x: auto; }
+      .sa table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+      .sa th,
+      .sa td {
+        padding: 8px 10px; text-align: left; vertical-align: top;
+        border-top: 1px solid var(--tt-color-border);
+        min-width: 132px; max-width: 280px; overflow-wrap: break-word;
+      }
+      .sa th { font-weight: 600; }
+      .sa th select,
+      .sa th input[type="text"] { display: block; width: 100%; min-width: 150px; margin-top: 6px; padding: 8px; }
+      .sa th.on select { border-color: var(--tt-color-primary); border-width: 2px; }
+      .sa td.on { background: rgb(var(--tt-primary-rgb) / 0.08); font-weight: 600; }
+      .sa td s { display: block; font-weight: 400; font-size: 0.8rem; color: var(--tt-color-ink-muted); }
+      .sa .foot { padding: 8px 16px; }
+
+      /* Results: matching report, mentions, downloads */
+      .sa-out-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 28px; }
+      .sa-out-grid h2 { font-size: 1.25rem; font-weight: 600; margin-bottom: 8px; }
+      .sa .m { margin-bottom: 14px; }
+      .sa .bar { height: 12px; background: var(--tt-color-muted); border: 1px solid var(--tt-color-border); border-radius: 3px; overflow: hidden; margin: 4px 0 2px; }
+      .sa .bar i { display: block; height: 100%; background: var(--tt-color-primary); }
+      .sa ul { list-style: disc; margin: 6px 0; padding-left: 20px; font-size: 0.875rem; overflow-wrap: anywhere; }
+      .sa summary { cursor: pointer; min-height: 32px; }
+      .sa #dl button { width: 100%; margin-bottom: 10px; overflow-wrap: anywhere; }
+    </style>
+  </head>
+  <body class="min-h-screen">
+    <div class="tt-sheet">
+      <div class="tt-sheet-corner" aria-hidden="true"></div>
+      <div class="tt-ruler-top" aria-hidden="true">
+        <span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span>
+      </div>
+      <div class="tt-ruler-left" aria-hidden="true">
+        <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span>
+      </div>
+
+      <div class="tt-sheet-content">
+        <div class="max-w-6xl mx-auto px-4 py-8 md:py-12 space-y-10">
+          <header class="flex flex-wrap items-center justify-between gap-4">
+            <a
+              href="../index.html"
+              class="tt-nav-link inline-flex items-center gap-2 text-sm font-mono uppercase tracking-wide text-slate-600 hover:text-primary"
+            >
+              ← Back to toolkit
+            </a>
+            <div class="flex items-center gap-3">
+              <span class="tt-pill">Spreadsheet Anonymiser</span>
+              <button
+                type="button"
+                data-theme-toggle
+                aria-pressed="false"
+                class="inline-flex items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-mono font-semibold text-slate-700 hover:text-primary"
+              >
+                <span data-theme-label>Switch to dark mode</span>
+              </button>
+            </div>
+          </header>
+
+          <main class="sa space-y-8">
+            <section class="tt-surface tt-frame-corners p-8 space-y-5">
+              <div class="space-y-3">
+                <h1 class="font-serif font-normal text-3xl text-dark">Spreadsheet anonymiser</h1>
+                <p class="text-slate-600">
+                  Load your spreadsheets, as many as you like, and each name is replaced. A person gets
+                  the same replacement in every file, so the files still match up. Files are read in
+                  this browser tab and are never uploaded. They are cleared when you leave or refresh
+                  the page.
+                </p>
+              </div>
+
+              <div class="sa-drop row">
+                <label class="pick main">Add spreadsheets<input class="vis" id="files" type="file" multiple accept=".xlsx,.xlsm,.csv" /></label>
+                <label class="pick">Load a saved key<input class="vis" id="keyfile" type="file" accept=".xlsx" /></label>
+                <button id="clear" type="button">Clear all data</button>
+                <span class="dim">or drop .xlsx and .csv files here. You can add several at once, and more later. An older .xls file needs to be saved as .xlsx in Excel first.</span>
+              </div>
+
+              <div class="row">
+                <label>Replace names with
+                  <select id="style" autocomplete="off">
+                    <option value="num">Numbered labels</option>
+                    <option value="fake">Made-up names</option>
+                  </select>
+                </label>
+                <label id="lw">Label <input type="text" id="lab" autocomplete="off" value="Student" maxlength="30" style="width: 150px" /></label>
+                <span class="dim" id="eg"></span>
+              </div>
+
+              <p id="msg" role="status"></p>
+            </section>
+
+            <section id="work">
+              <p id="sample" class="dim mb-3" hidden>These two files are made-up samples. Adding your own replaces them.</p>
+              <div id="sheets"><p>Loading the spreadsheet reader...</p></div>
+            </section>
+
+            <section id="out" class="tt-surface p-8" hidden>
+              <div class="sa-out-grid">
+                <div>
+                  <h2>Do the files match up?</h2>
+                  <div id="match"></div>
+                </div>
+                <div>
+                  <div class="m">
+                    <h2>Mentions in other cells</h2>
+                    <label class="ck"><input type="checkbox" id="swap" checked />Replace these too, such as a name inside a comment</label>
+                    <div id="else"></div>
+                  </div>
+                  <h2>Download</h2>
+                  <div id="dl"></div>
+                  <p class="dim">
+                    The key lists every real name beside its label and is not in the zip. Load it next
+                    time to reuse the same replacements. Keep it private: anyone with it can reverse the
+                    anonymising.
+                  </p>
+                  <button id="fresh" type="button" class="mt-3">Pick new replacements</button>
+                  <p class="dim mt-3">
+                    Your original files are not changed. Formatting and formulas carry over, but charts,
+                    pivot tables and macros do not. Unmarked columns, such as rare grades or notes, can
+                    still identify someone, so check the copies before sharing.
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            <section class="tt-surface p-8 space-y-4">
+              <h2 class="text-2xl font-semibold text-dark">How to use this tool</h2>
+              <ol class="list-decimal pl-6 space-y-2 text-slate-600">
+                <li>Add one or more .xlsx or .csv files, or try the sample files to see how it works.</li>
+                <li>
+                  Check the dropdown above each column. Name columns are found for you; other columns
+                  that could identify someone (emails, phone numbers, IDs, dates of birth) are flagged so
+                  you can choose what to do with them.
+                </li>
+                <li>Read <strong>Do the files match up?</strong> to catch spelling differences between files.</li>
+                <li>Download the anonymised copies, and the key if you will need to reverse it later.</li>
+              </ol>
+              <p class="text-sm text-slate-500">
+                Students: use this to anonymise a dataset before you share it or use it in a project.
+                Keep the key file private, or don't download it at all.
+              </p>
+            </section>
+          </main>
+
+          <footer class="mt-12 pt-4">
+            <div class="tt-title-block">
+              <div class="cell"><span class="k">Project</span><span class="v">Practical Teacher Toolkit</span></div>
+              <div class="cell"><span class="k">Sheet</span><span class="v muted">Spreadsheet Anonymiser</span></div>
+              <div class="cell"><span class="k">Rev</span><span class="v muted">2026.12</span></div>
+              <div class="cell"><span class="k">Runs</span><span class="v muted">Client-side only</span></div>
+            </div>
+          </footer>
+        </div>
+      </div>
+    </div>
+    <script src="../assets/js/site.js"></script>
+    <script src="../assets/js/vendor/exceljs.min.js"></script>
+    <script src="../assets/js/vendor/jszip.min.js"></script>
+    <script src="../assets/js/spreadsheetAnonymiser.js"></script>
+  </body>
+</html>
